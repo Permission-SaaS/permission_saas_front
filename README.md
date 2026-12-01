@@ -1,5 +1,7 @@
 # permission_saas_front
 
+[![CI](https://github.com/Permission-SaaS/permission_saas_front/actions/workflows/push-ci.yml/badge.svg)](https://github.com/Permission-SaaS/permission_saas_front/actions/workflows/push-ci.yml)
+
 Front-end do **Permission SaaS**, em React com TypeScript. O Vite é a ferramenta de build e o
 Tailwind CSS cuida dos estilos, com os ícones do Phosphor Icons. A decisão e a troca do Create React App pelo Vite estão no ADR-016, no
 [`docs/ARCHITECTURE.md`](https://github.com/Permission-SaaS/permission_saas/blob/main/docs/ARCHITECTURE.md)
@@ -49,6 +51,9 @@ Copie o `.env.example` para `.env.local` e preencha o `VITE_DEV_CLIENT_ID` (o `G
 lista os clientes). O `.env.local` não vai para o git.
 
 O `npm run dev` não confere tipos: um erro de tipo só aparece no editor e no `npm run build`.
+
+O CI ([GitHub Actions](.github/workflows/push-ci.yml)) roda o `npm ci` e o `npm run check` com o Node 24 a cada push, em
+qualquer branch.
 
 ### Em container
 
