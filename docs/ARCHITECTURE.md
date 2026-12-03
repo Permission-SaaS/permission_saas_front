@@ -15,8 +15,8 @@ Um módulo do front para cada módulo do `permission-service`, como no back-end:
 
 ```
 src/
-├── main.tsx                # ponto de entrada: monta o <App /> no #root
-├── index.css               # @import "tailwindcss"
+├── main.tsx                # ponto de entrada: carrega as fontes e monta o <App /> no #root
+├── index.css               # o Tailwind, a base do shadcn/ui e a cópia dos tokens do branding
 ├── vite-env.d.ts           # os tipos das variáveis do import.meta.env
 ├── app/                    # liga as peças; o único lugar que conhece todos os módulos
 │   ├── App.tsx             # ErrorBoundary, Providers e <BrowserRouter> em volta das rotas
@@ -40,7 +40,7 @@ src/
 │   └── project/            # CRUD de projetos   ↔ módulo project
 │       ├── index.ts
 │       ├── api/
-│       │   ├── projectApi.ts   # as chamadas HTTP do módulo, pelo httpClient
+│       │   ├── projectApi.ts   # as chamadas HTTP do módulo, pelo apiClient
 │       │   └── projectKeys.ts  # as chaves de cache do React Query
 │       ├── components/     # ProjectList (a mensagem de vazio ou a grade), ProjectCard (um projeto no Card), ProjectDetail (busca, mostra e exclui), ProjectNotFound, ProjectStatusBadge, ProjectForm (os campos), ProjectCreate e ProjectEdit (a busca, a mutação e os avisos de cada ação)
 │       ├── pages/          # ProjectListPage, ProjectDetailPage, ProjectFormPage
@@ -48,12 +48,13 @@ src/
 │       │   └── validateProject.ts  # as regras do formulário de projeto
 │       └── types.ts        # os tipos dos DTOs da API e os valores do formulário (ProjectValues)
 └── shared/                 # genérico, sem regra de negócio
-    ├── index.ts            # barrel: só o que é público (ErrorBoundary, Button, LinkButton, Card e as partes dele, Modal, as classes dos campos de formulário, httpClient, HttpError, HttpStatus, NotificationProvider, useNotification, useDebounce, useForm e o tipo Violation, describeError, formatDateTime, isUuid)
+    ├── index.ts            # barrel: só o que é público (ErrorBoundary, Button, LinkButton, Card e as partes dele, Modal, as classes dos campos de formulário, apiClient, HttpError, HttpStatus, NotificationProvider, useNotification, useDebounce, useForm e o tipo Violation, describeError, formatDateTime, isUuid)
     ├── api/
-    │   ├── httpClient.ts   # get/post/put/delete: prefixo /api, JSON, timeout e cancelamento
+    │   ├── apiClient.ts    # a instância do Axios: prefixo /api, timeout de 5 s e a conversão dos erros
     │   ├── HttpError.ts    # o erro de toda chamada, com o kind e o status
     │   └── HttpStatus.ts   # os códigos HTTP que o front compara, pelo nome
     ├── components/
+    │   ├── ui/             # os componentes do shadcn/ui, gerados pela CLI (bloco 2 da disciplina Full Stack)
     │   ├── Button/         # os botões: a variante (default, danger, primary) vem por prop
     │   │   ├── Button.tsx
     │   │   ├── LinkButton.tsx      # um Link com a aparência de botão
@@ -190,18 +191,19 @@ React Router 8 no **modo declarativo**: `<BrowserRouter>`, `<Routes>` e `<Route>
 
 ### Nomes e arquivos
 
-| O quê                             | Convenção                                                                                               | Exemplo                            |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------- | ---------------------------------- |
-| Componente                        | PascalCase, um por arquivo, arquivo com o mesmo nome, `.tsx`                                            | `ProjectCard.tsx`                  |
-| Página                            | sufixo `Page`, na pasta `pages/` do módulo                                                              | `ProjectListPage`                  |
-| Arquivo de ligação do `app`       | minúsculo, pelo papel que cumpre                                                                        | `router.tsx` (exporta `AppRoutes`) |
-| Barrel do módulo e do `shared`    | `index.ts`                                                                                              | `modules/project/index.ts`         |
-| Arquivo sem JSX                   | `.ts`, não `.tsx`: o barrel, o contexto, o hook, os tipos                                               | `useNotification.ts`               |
-| Componente com arquivos satélites | vira uma pasta com o nome dele; os arquivos mantêm o nome do componente, sem `index.ts` dentro da pasta | `shared/components/ErrorBoundary/` |
-| Hook                              | `use` + nome                                                                                            | `useNotification`                  |
-| Handler de evento                 | `handle` + ação; só para uma função criada para responder a um evento do componente                     | `handleClick`, `handleRetry`       |
-| Comando de um contexto ou serviço | só o verbo, sem `handle`: é uma ação que qualquer um chama, não a resposta a um evento                  | `notify`, `dismiss`                |
-| Prop de callback                  | `on` + ação; faz par com o `handle` de quem a passa, ou recebe direto um comando                        | `onRetry`, `onDismiss={dismiss}`   |
+| O quê                             | Convenção                                                                                                       | Exemplo                            |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
+| Componente                        | PascalCase, um por arquivo, arquivo com o mesmo nome, `.tsx`                                                    | `ProjectCard.tsx`                  |
+| Página                            | sufixo `Page`, na pasta `pages/` do módulo                                                                      | `ProjectListPage`                  |
+| Arquivo de ligação do `app`       | minúsculo, pelo papel que cumpre                                                                                | `router.tsx` (exporta `AppRoutes`) |
+| Barrel do módulo e do `shared`    | `index.ts`                                                                                                      | `modules/project/index.ts`         |
+| Arquivo sem JSX                   | `.ts`, não `.tsx`: o barrel, o contexto, o hook, os tipos                                                       | `useNotification.ts`               |
+| Componente do shadcn/ui           | o nome que a CLI gera (minúsculo, com hífen), em `shared/components/ui/`, para o `shadcn add` poder atualizá-lo | `button.tsx`, `alert-dialog.tsx`   |
+| Componente com arquivos satélites | vira uma pasta com o nome dele; os arquivos mantêm o nome do componente, sem `index.ts` dentro da pasta         | `shared/components/ErrorBoundary/` |
+| Hook                              | `use` + nome                                                                                                    | `useNotification`                  |
+| Handler de evento                 | `handle` + ação; só para uma função criada para responder a um evento do componente                             | `handleClick`, `handleRetry`       |
+| Comando de um contexto ou serviço | só o verbo, sem `handle`: é uma ação que qualquer um chama, não a resposta a um evento                          | `notify`, `dismiss`                |
+| Prop de callback                  | `on` + ação; faz par com o `handle` de quem a passa, ou recebe direto um comando                                | `onRetry`, `onDismiss={dismiss}`   |
 
 **Idioma:** o código fica em inglês (nomes, arquivos, URLs e commits), e o texto que aparece na tela
 fica em português.
@@ -312,16 +314,18 @@ regras de mudança, na Context.
 
 ### Chamadas à API
 
-Decidido em 01/11, com o `httpClient`:
+Decidido em 01/11 com o `httpClient` próprio; desde 30/11 (bloco 2 da disciplina Full Stack, ADR-017),
+com o Axios:
 
-- **Toda chamada à API passa pelo `httpClient` do `shared`**, com o caminho sem o prefixo:
-  `httpClient.get("/projects")`. Só o `httpClient` conhece o `/api`, e ninguém chama `fetch` direto. É
-  ele que junta o prefixo, o JSON, o timeout, o cancelamento e a conversão dos erros num lugar só.
+- **Toda chamada à API passa pelo `apiClient` do `shared`**, a instância do Axios, com o caminho sem o
+  prefixo: `apiClient.get("/projects", { params, signal })`. Só o `apiClient` conhece o `/api` e o timeout
+  (5 s), e ninguém chama `fetch` nem `axios` direto. O interceptador de resposta converte toda falha num
+  `HttpError`; a função do módulo devolve só o `data`.
 - **Quem trata um erro decide pelo `kind` do `HttpError`**, e pelo `status` quando o `kind` é `"http"`,
   nunca pelo texto da `message`. A mensagem é a da API, como veio, e pode mudar. Um cancelamento
   (`"abort"`) não vira aviso de erro na tela: quem cancelou foi o próprio front.
 - **Cada módulo guarda as chamadas na pasta `api/`** (decidido em 01/11): um `<módulo>Api.ts`, com uma
-  função por endpoint, sempre pelo `httpClient`, e um `<módulo>Keys.ts`, com as chaves de cache do React
+  função por endpoint, sempre pelo `apiClient`, e um `<módulo>Keys.ts`, com as chaves de cache do React
   Query. A `queryFn` sempre repassa o `signal` que o React Query entrega, para a busca ser cancelada
   quando ninguém mais precisa dela.
 - **Erro de leitura aparece na própria tela** (decidido em 01/11), com o texto escolhido pelo `kind`. O
@@ -379,8 +383,18 @@ Decidido em 09/11, com o formulário de projeto:
 
 ### Estilos
 
-- **Classes do Tailwind direto no JSX**, sem arquivo de CSS por componente. O `index.css` só importa o
-  Tailwind.
+- **Classes do Tailwind direto no JSX**, sem arquivo de CSS por componente. O `index.css` importa o
+  Tailwind, o `tw-animate-css` e o `shadcn/tailwind.css`, e traz uma **cópia** do `tokens.css` do branding
+  (`docs/branding/` do guarda-chuva): para mudar uma cor, muda no branding e copia de novo.
+- **Só as cores semânticas do branding** (`bg-primary`, `text-muted-foreground`, `text-method-get`...),
+  nunca uma cor do Tailwind (`bg-red-50`) nem um valor solto (`bg-[#e3b400]`). As telas antigas ainda têm
+  cores do Tailwind; elas saem quando a tela é refeita (bloco 2).
+- **shadcn/ui** (decidido em 30/11, ADR-017): o componente entra com `npx shadcn add <nome>`, que lê o
+  `components.json` e grava em `shared/components/ui/`, com os ícones do Phosphor. Depois de gerado, o
+  `rounded-md`, o `rounded-lg` e o `rounded-xl` dele viram `rounded-xs`, o raio único do branding. O código
+  é nosso: dá para editar, mas mexa o mínimo, para um `shadcn add --overwrite` futuro não apagar ajustes.
+- **As fontes do branding** (Nunito e JetBrains Mono) vêm dos pacotes `@fontsource-variable`, importados
+  no `main.tsx`: o próprio build as serve, sem pedir nada a terceiros.
 - **A ordem das classes fica com o Prettier**, pelo plugin do Tailwind.
 - **Ícones sempre do Phosphor Icons** (`@phosphor-icons/react`, decidido em 12/11), importados pelo nome
   do componente, nunca SVG escrito à mão. Nos botões, `size={16}` antes do texto (o `Button` já alinha os
