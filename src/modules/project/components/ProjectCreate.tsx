@@ -1,6 +1,6 @@
-import { useNotification } from "@/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
+import { toast } from "sonner";
 import { createProject } from "../api/projectApi";
 import { projectKeys } from "../api/projectKeys";
 import type { CreateProjectRequest, ProjectValues } from "../types";
@@ -32,8 +32,6 @@ export function ProjectCreate() {
 
   const navigate = useNavigate();
 
-  const { notify } = useNotification();
-
   const { mutate: createNewProject, isPending: isCreating } = useMutation({
     mutationFn: (values: ProjectValues) =>
       createProject(toCreateProjectRequest(values)),
@@ -42,19 +40,10 @@ export function ProjectCreate() {
 
       queryClient.invalidateQueries({ queryKey: projectKeys.all });
 
-      notify({
-        type: "success",
-        title: "Sucesso!",
-        description: "Projeto criado com sucesso!",
-      });
+      toast.success("Projeto criado.");
     },
     onError: () => {
-      notify({
-        type: "error",
-        title: "Ops!! Houve um erro ao criar o projeto...",
-        description:
-          "Ocorreu um erro ao criar o projeto. Tente novamente mais tarde.",
-      });
+      toast.error("Não foi possível criar o projeto. Tente de novo.");
     },
   });
 

@@ -15,8 +15,7 @@ export {
   fieldClasses,
 } from "./components/formClasses";
 export { Modal } from "./components/Modal";
-export { NotificationProvider } from "./context/NotificationContext/NotificationProvider";
-export { useNotification } from "./context/NotificationContext/useNotification";
+export { Toaster } from "./components/ui/sonner";
 export { useDebounce } from "./hooks/useDebounce";
 export { useForm } from "./hooks/useForm";
 export type { Violation } from "./hooks/useForm";

@@ -9,12 +9,12 @@ import {
   HttpStatus,
   LinkButton,
   Modal,
-  useNotification,
 } from "@/shared";
 import { PencilSimple, Trash } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useNavigate } from "react-router";
+import { toast } from "sonner";
 import { deleteProject, getProject } from "../api/projectApi";
 import { projectKeys } from "../api/projectKeys";
 import { ProjectNotFound } from "./ProjectNotFound";
@@ -28,8 +28,6 @@ export function ProjectDetail({ id }: Props) {
   const queryClient = useQueryClient();
 
   const navigate = useNavigate();
-
-  const { notify } = useNotification();
 
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [confirmProjectName, setConfirmProjectName] = useState("");
@@ -66,11 +64,7 @@ export function ProjectDetail({ id }: Props) {
 
       queryClient.invalidateQueries({ queryKey: projectKeys.all });
 
-      notify({
-        type: "success",
-        title: "Sucesso!",
-        description: "Projeto excluído com sucesso!",
-      });
+      toast.success("Projeto excluído.");
     },
     onError: (error) => {
       if (error.status === HttpStatus.NOT_FOUND) {
@@ -78,18 +72,11 @@ export function ProjectDetail({ id }: Props) {
 
         queryClient.invalidateQueries({ queryKey: projectKeys.all });
 
-        notify({
-          type: "error",
-          title: "Ops!! Houve um erro ao excluir o projeto...",
-          description: "O projeto que você tentou excluir não foi encontrado.",
+        toast.error("Não foi possível excluir o projeto.", {
+          description: "O projeto não foi encontrado.",
         });
       } else {
-        notify({
-          type: "error",
-          title: "Ops!! Houve um erro ao excluir o projeto...",
-          description:
-            "Ocorreu um erro ao excluir o projeto. Tente novamente mais tarde.",
-        });
+        toast.error("Não foi possível excluir o projeto. Tente de novo.");
       }
     },
     onSettled: () => {

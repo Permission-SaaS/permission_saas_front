@@ -1,6 +1,7 @@
-import { describeError, HttpStatus, useNotification } from "@/shared";
+import { describeError, HttpStatus } from "@/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
+import { toast } from "sonner";
 import { getProject, updateProject } from "../api/projectApi";
 import { projectKeys } from "../api/projectKeys";
 import type { Project, ProjectValues, UpdateProjectRequest } from "../types";
@@ -35,8 +36,6 @@ export function ProjectEdit({ id }: Props) {
 
   const navigate = useNavigate();
 
-  const { notify } = useNotification();
-
   const {
     data: project,
     isPending,
@@ -57,11 +56,7 @@ export function ProjectEdit({ id }: Props) {
 
       queryClient.invalidateQueries({ queryKey: projectKeys.all });
 
-      notify({
-        type: "success",
-        title: "Sucesso!",
-        description: "Projeto editado com sucesso!",
-      });
+      toast.success("Projeto salvo.");
     },
     onError: (error) => {
       switch (error.status) {
@@ -70,29 +65,20 @@ export function ProjectEdit({ id }: Props) {
 
           queryClient.invalidateQueries({ queryKey: projectKeys.all });
 
-          notify({
-            type: "error",
-            title: "Ops!! Houve um erro ao editar o projeto...",
-            description: "O projeto que você tentou editar não foi encontrado.",
+          toast.error("Não foi possível salvar o projeto.", {
+            description: "O projeto não foi encontrado.",
           });
           break;
 
         case HttpStatus.CONFLICT:
-          notify({
-            type: "error",
-            title: "Ops!! Houve um erro ao editar o projeto...",
+          toast.error("Não foi possível salvar o projeto.", {
             description:
-              "O máximo de cargos é menor que a quantidade de cargos que o projeto já tem. Informe um valor maior.",
+              "O máximo de cargos é menor que os cargos que o projeto já tem. Informe um valor maior.",
           });
           break;
 
         default:
-          notify({
-            type: "error",
-            title: "Ops!! Houve um erro ao editar o projeto...",
-            description:
-              "Ocorreu um erro ao editar o projeto. Tente novamente mais tarde.",
-          });
+          toast.error("Não foi possível salvar o projeto. Tente de novo.");
       }
     },
   });
