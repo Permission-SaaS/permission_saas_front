@@ -20,7 +20,7 @@ src/
 ├── vite-env.d.ts           # os tipos das variáveis do import.meta.env
 ├── app/                    # liga as peças; o único lugar que conhece todos os módulos
 │   ├── App.tsx             # ErrorBoundary, Providers e <BrowserRouter> em volta das rotas
-│   ├── providers.tsx       # Providers: junta os providers do app (Redux, avisos e React Query)
+│   ├── providers.tsx       # Providers: junta os providers do app (Redux e React Query) e o <Toaster /> dos avisos
 │   ├── queryClient.ts      # o QueryClient, o cache do React Query, criado uma vez só
 │   ├── store.ts            # a store do Redux, com a sessão lida e gravada no localStorage
 │   ├── router.tsx          # AppRoutes: a árvore de rotas, com a rota privada em volta do layout
@@ -48,13 +48,13 @@ src/
 │       │   └── validateProject.ts  # as regras do formulário de projeto
 │       └── types.ts        # os tipos dos DTOs da API e os valores do formulário (ProjectValues)
 └── shared/                 # genérico, sem regra de negócio
-    ├── index.ts            # barrel: só o que é público (ErrorBoundary, Button, LinkButton, Card e as partes dele, Modal, as classes dos campos de formulário, apiClient, HttpError, HttpStatus, NotificationProvider, useNotification, useDebounce, useForm e o tipo Violation, describeError, formatDateTime, isUuid)
+    ├── index.ts            # barrel: só o que é público (ErrorBoundary, Button, LinkButton, Card e as partes dele, Modal, as classes dos campos de formulário, apiClient, HttpError, HttpStatus, Toaster, useDebounce, useForm e o tipo Violation, describeError, formatDateTime, isUuid)
     ├── api/
     │   ├── apiClient.ts    # a instância do Axios: prefixo /api, timeout de 5 s e a conversão dos erros
     │   ├── HttpError.ts    # o erro de toda chamada, com o kind e o status
     │   └── HttpStatus.ts   # os códigos HTTP que o front compara, pelo nome
     ├── components/
-    │   ├── ui/             # os componentes do shadcn/ui, gerados pela CLI (bloco 2 da disciplina Full Stack)
+    │   ├── ui/             # os componentes do shadcn/ui, gerados pela CLI (bloco 2 da disciplina Full Stack); hoje, o sonner.tsx
     │   ├── Button/         # os botões: a variante (default, danger, primary) vem por prop
     │   │   ├── Button.tsx
     │   │   ├── LinkButton.tsx      # um Link com a aparência de botão
@@ -69,13 +69,6 @@ src/
     │   │   └── ErrorBoundaryFallback.tsx   # interno: fora do barrel
     │   ├── Modal.tsx       # a caixa sobre a tela, no <dialog> nativo: o conteúdo vem pelo children
     │   └── formClasses.ts  # as classes do label, do campo (com e sem erro) e da mensagem de erro
-    ├── context/
-    │   └── NotificationContext/            # um contexto e as suas peças (ver Context)
-    │       ├── NotificationContext.ts      # createContext: interno, só o hook o lê
-    │       ├── NotificationProvider.tsx    # o state da lista e os comandos notify e dismiss
-    │       ├── useNotification.ts          # o hook: lê o contexto e falha fora do provider
-    │       ├── Toast.tsx                   # um aviso, com o próprio timer: interno
-    │       └── types.ts                    # os tipos que as peças dividem
     ├── hooks/
     │   ├── useDebounce.ts  # o valor atrasado: só acompanha o original depois de uma pausa
     │   └── useForm.ts      # os valores e os erros de um formulário, validado no envio
@@ -197,12 +190,12 @@ React Router 8 no **modo declarativo**: `<BrowserRouter>`, `<Routes>` e `<Route>
 | Página                            | sufixo `Page`, na pasta `pages/` do módulo                                                                      | `ProjectListPage`                  |
 | Arquivo de ligação do `app`       | minúsculo, pelo papel que cumpre                                                                                | `router.tsx` (exporta `AppRoutes`) |
 | Barrel do módulo e do `shared`    | `index.ts`                                                                                                      | `modules/project/index.ts`         |
-| Arquivo sem JSX                   | `.ts`, não `.tsx`: o barrel, o contexto, o hook, os tipos                                                       | `useNotification.ts`               |
+| Arquivo sem JSX                   | `.ts`, não `.tsx`: o barrel, o contexto, o hook, os tipos                                                       | `useDebounce.ts`                   |
 | Componente do shadcn/ui           | o nome que a CLI gera (minúsculo, com hífen), em `shared/components/ui/`, para o `shadcn add` poder atualizá-lo | `button.tsx`, `alert-dialog.tsx`   |
 | Componente com arquivos satélites | vira uma pasta com o nome dele; os arquivos mantêm o nome do componente, sem `index.ts` dentro da pasta         | `shared/components/ErrorBoundary/` |
-| Hook                              | `use` + nome                                                                                                    | `useNotification`                  |
+| Hook                              | `use` + nome                                                                                                    | `useDebounce`                      |
 | Handler de evento                 | `handle` + ação; só para uma função criada para responder a um evento do componente                             | `handleClick`, `handleRetry`       |
-| Comando de um contexto ou serviço | só o verbo, sem `handle`: é uma ação que qualquer um chama, não a resposta a um evento                          | `notify`, `dismiss`                |
+| Comando de um contexto ou serviço | só o verbo, sem `handle`: é uma ação que qualquer um chama, não a resposta a um evento                          | `toast.success`, `toast.dismiss`   |
 | Prop de callback                  | `on` + ação; faz par com o `handle` de quem a passa, ou recebe direto um comando                                | `onRetry`, `onDismiss={dismiss}`   |
 
 **Idioma:** o código fica em inglês (nomes, arquivos, URLs e commits), e o texto que aparece na tela
@@ -270,7 +263,7 @@ fica em português.
 
 ### Context
 
-Decidido em 22/10, com o `NotificationContext`:
+Decidido em 22/10, com o `NotificationContext`, que saiu em 02/12 (bloco 2 da disciplina Full Stack): os avisos passaram para o Sonner. Hoje o front não tem nenhum contexto próprio, e as regras valem para o próximo:
 
 - **Uma pasta por contexto em `shared/context/`, com as peças em arquivos separados:** o contexto
   (`createContext`), o provider, o hook e o `types.ts` que eles dividem. A regra
@@ -330,7 +323,7 @@ com o Axios:
   quando ninguém mais precisa dela.
 - **Erro de leitura aparece na própria tela** (decidido em 01/11), com o texto escolhido pelo `kind`. O
   aviso na tela (toast) é para as ações, no `onError` e no `onSuccess` do `useMutation`, que rodam uma
-  vez por ação. Nunca chame o `notify` no corpo do componente: o corpo roda a cada render, duas vezes em
+  vez por ação. Os avisos vêm do Sonner (decidido em 02/12): `toast.success("Projeto criado.")` e `toast.error(...)`, com o título curto na voz da marca e o detalhe, quando houver, no `description`; o `<Toaster />` aparece uma vez só, nos providers, com o tema claro. Nunca chame o `toast` no corpo do componente: o corpo roda a cada render, duas vezes em
   dev por causa do `StrictMode`, e cada render geraria outro aviso.
 - **A chave da query e a chamada recebem o mesmo objeto de filtros** (decidido em 03/11), montado uma
   vez no corpo do componente, para a chave do cache nunca divergir do que foi buscado. Um objeto novo a
