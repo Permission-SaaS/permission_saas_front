@@ -1,4 +1,4 @@
-export { httpClient } from "./api/httpClient";
+export { apiClient } from "./api/apiClient";
 export { HttpError } from "./api/HttpError";
 export type { HttpErrorKind } from "./api/HttpError";
 export { HttpStatus } from "./api/HttpStatus";
