@@ -44,9 +44,8 @@ src/
 │       │   └── projectKeys.ts  # as chaves de cache do React Query
 │       ├── components/     # ProjectList (a mensagem de vazio ou a grade), ProjectCard (um projeto no Card), ProjectDetail (busca, mostra e exclui), ProjectNotFound, ProjectStatusBadge, ProjectForm (os campos), ProjectCreate e ProjectEdit (a busca, a mutação e os avisos de cada ação)
 │       ├── pages/          # ProjectListPage, ProjectDetailPage, ProjectFormPage
-│       ├── utils/
-│       │   └── validateProject.ts  # as regras do formulário de projeto
-│       └── types.ts        # os tipos dos DTOs da API e os valores do formulário (ProjectValues)
+│       ├── schema.ts       # as regras do formulário de projeto (Zod) e os tipos dos valores, que saem dele
+│       └── types.ts        # os tipos dos DTOs da API
 └── shared/                 # genérico, sem regra de negócio
     ├── index.ts            # barrel: só o que é público (ErrorBoundary, Button, LinkButton, Card e as partes dele, Modal, as classes dos campos de formulário, apiClient, HttpError, HttpStatus, Toaster, useDebounce, useForm e o tipo Violation, describeError, formatDateTime, isUuid)
     ├── api/
@@ -343,15 +342,22 @@ Decidido em 09/11, com o formulário de projeto:
 - **Um componente de formulário e um invólucro por ação.** O `ProjectForm` só cuida dos campos e recebe
   por props o que muda: o título, os valores iniciais, o texto do botão, o `onSubmit` e o `cancelTo`. O
   `ProjectCreate` e o `ProjectEdit` guardam a busca, a mutação e os avisos.
-- **Os valores do formulário são texto** (`<Entidade>Values`, como o `ProjectValues`), porque todo input
-  entrega texto. A conversão para o corpo da requisição fica numa função `to<X>Request` no invólucro:
-  `trim()`, campo opcional vazio vira `undefined` (o `JSON.stringify` o tira do corpo) e `Number()` nos
-  números.
-- **O formulário controlado usa o `useForm` do `shared`**, que guarda os valores e os erros. Ele valida
-  no envio, e digitar num campo apaga só o erro daquele campo, sem criar erro novo. O `name` de cada
-  input é igual à chave em `<Entidade>Values`.
-- **O formulário lê os valores iniciais só ao montar** (o `useState` ignora o valor inicial nos renders
-  seguintes). Por isso, depois de salvar, o `onSuccess` põe a resposta da API no cache com o
+- **React Hook Form + Zod** (decidido em 03/12, bloco 2 da disciplina Full Stack, ADR-017; o login ainda
+  usa o `useForm` do `shared` até a tela dele ser refeita): o schema do Zod fica em
+  `modules/<módulo>/schema.ts`, com as regras e as mensagens da API, e o `ProjectForm` o recebe por prop e
+  o entrega ao `useForm({ resolver: zodResolver(schema), defaultValues })`. Os campos usam o
+  `register("<campo>")`, sem `value` nem state: o React Hook Form lê o valor pelo `ref`.
+- **Os tipos saem do schema:** `z.input` (`ProjectFormInput`) é o que os campos guardam, texto, porque
+  todo input entrega texto; `z.output` (`ProjectFormValues`) é o que o envio recebe, já limpo e
+  convertido. A conversão mora no schema: `.trim()`, campo opcional vazio vira `undefined` (o corpo da
+  requisição o deixa de fora) e o texto vira número. Um número obrigatório confere o vazio **antes** de
+  converter (`z.string().min(1, ...).pipe(z.coerce.number<string>()...)`): o `coerce` sozinho
+  transformaria `""` em `0` e mostraria a mensagem errada.
+- **Uma regra que depende do dado carregado vira uma função que monta o schema**, com `.refine` e o
+  `path` do campo: o `editProjectSchema(hadDescription)` recusa apagar a descrição, que o `PUT` da API
+  não sabe limpar.
+- **O formulário lê os valores iniciais só ao montar** (o `defaultValues` é lido só na primeira
+  renderização). Por isso, depois de salvar, o `onSuccess` põe a resposta da API no cache com o
   `setQueryData` antes de navegar: uma nova edição monta com o dado novo, e não com o antigo.
 - **Formulário não controlado** (decidido em 12/11, com o login), quando o valor só importa no envio: os
   campos não têm `value` nem state, e o `handleSubmit` lê os valores pelo `FormData`, pelo `name` de
@@ -402,9 +408,9 @@ Decidido em 09/11, com o formulário de projeto:
 **O front valida por conforto, o back-end valida por obrigação.**
 
 - **O front valida o que der antes de chamar a API:** o formulário, antes de enviar, e o parâmetro da
-  URL, antes da requisição. A validação de um formulário é uma função `validate<Entidade>` em
-  `modules/<módulo>/utils/`, que devolve um `Violation`: um objeto com a mensagem de cada campo
-  inválido, vazio quando está tudo certo. As regras seguem as da API, como os limites de tamanho. Um `id` fora do formato UUID vira "projeto não encontrado" sem passar pela
+  URL, antes da requisição. A validação de um formulário é o schema do Zod em
+  `modules/<módulo>/schema.ts` (o login ainda usa a função `validateLogin`, até a tela dele ser
+  refeita). As regras seguem as da API, como os limites de tamanho. Um `id` fora do formato UUID vira "projeto não encontrado" sem passar pela
   API. A resposta é imediata, e a requisição inútil nem sai.
 - **O back-end continua validando tudo**, inclusive o que o front já barra, porque qualquer pessoa
   chama a API direto, pelo curl ou pelo Postman.
