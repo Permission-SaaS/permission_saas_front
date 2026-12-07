@@ -4,7 +4,12 @@ import { useNavigate } from "react-router";
 import { toast } from "sonner";
 import { getProject, updateProject } from "../api/projectApi";
 import { projectKeys } from "../api/projectKeys";
-import type { Project, ProjectValues, UpdateProjectRequest } from "../types";
+import {
+  editProjectSchema,
+  type ProjectFormInput,
+  type ProjectFormValues,
+} from "../schema";
+import type { Project } from "../types";
 import { ProjectForm } from "./ProjectForm";
 import { ProjectNotFound } from "./ProjectNotFound";
 
@@ -12,24 +17,11 @@ interface Props {
   id: string;
 }
 
-const toProjectValues = (project: Project): ProjectValues => {
-  return {
-    name: project.name,
-    description: project.description ?? "",
-    maxRoles: project.maxRoles.toString(),
-  };
-};
-
-const toUpdateProjectRequest = (
-  project: ProjectValues,
-): UpdateProjectRequest => {
-  const description = project.description.trim();
-  return {
-    name: project.name.trim(),
-    description: description === "" ? undefined : description,
-    maxRoles: Number(project.maxRoles),
-  };
-};
+const toProjectFormInput = (project: Project): ProjectFormInput => ({
+  name: project.name,
+  description: project.description ?? "",
+  maxRoles: project.maxRoles.toString(),
+});
 
 export function ProjectEdit({ id }: Props) {
   const queryClient = useQueryClient();
@@ -47,8 +39,7 @@ export function ProjectEdit({ id }: Props) {
   });
 
   const { mutate: editProject, isPending: isEditing } = useMutation({
-    mutationFn: (values: ProjectValues) =>
-      updateProject(id, toUpdateProjectRequest(values)),
+    mutationFn: (values: ProjectFormValues) => updateProject(id, values),
     onSuccess: (updatedProject: Project) => {
       queryClient.setQueryData(projectKeys.detail(id), updatedProject);
 
@@ -105,12 +96,11 @@ export function ProjectEdit({ id }: Props) {
     );
   }
 
-  const projectValues = toProjectValues(project);
-
   return (
     <ProjectForm
       title={`Editando Projeto: ${project.name}`}
-      initialValues={projectValues}
+      initialValues={toProjectFormInput(project)}
+      schema={editProjectSchema(Boolean(project.description))}
       submitLabel={isEditing ? "Salvando..." : "Salvar"}
       isSubmitting={isEditing}
       onSubmit={editProject}

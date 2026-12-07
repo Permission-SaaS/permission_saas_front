@@ -3,29 +3,25 @@ import { useNavigate } from "react-router";
 import { toast } from "sonner";
 import { createProject } from "../api/projectApi";
 import { projectKeys } from "../api/projectKeys";
-import type { CreateProjectRequest, ProjectValues } from "../types";
+import {
+  projectSchema,
+  type ProjectFormInput,
+  type ProjectFormValues,
+} from "../schema";
+import type { CreateProjectRequest } from "../types";
 import { ProjectForm } from "./ProjectForm";
 
 const CLIENT_ID = import.meta.env.VITE_DEV_CLIENT_ID?.trim() ?? "";
 
-const EMPTY_VALUES: ProjectValues = {
+const EMPTY_VALUES: ProjectFormInput = {
   name: "",
   description: "",
   maxRoles: "",
 };
 
 const toCreateProjectRequest = (
-  values: ProjectValues,
-): CreateProjectRequest => {
-  const description = values.description.trim();
-
-  return {
-    clientId: CLIENT_ID,
-    name: values.name.trim(),
-    description: description === "" ? undefined : description,
-    maxRoles: Number(values.maxRoles),
-  };
-};
+  values: ProjectFormValues,
+): CreateProjectRequest => ({ clientId: CLIENT_ID, ...values });
 
 export function ProjectCreate() {
   const queryClient = useQueryClient();
@@ -33,7 +29,7 @@ export function ProjectCreate() {
   const navigate = useNavigate();
 
   const { mutate: createNewProject, isPending: isCreating } = useMutation({
-    mutationFn: (values: ProjectValues) =>
+    mutationFn: (values: ProjectFormValues) =>
       createProject(toCreateProjectRequest(values)),
     onSuccess: (project) => {
       navigate(`/projects/${project.id}`);
@@ -68,6 +64,7 @@ export function ProjectCreate() {
     <ProjectForm
       title="Novo Projeto"
       initialValues={EMPTY_VALUES}
+      schema={projectSchema}
       submitLabel={isCreating ? "Criando..." : "Criar"}
       isSubmitting={isCreating}
       onSubmit={createNewProject}

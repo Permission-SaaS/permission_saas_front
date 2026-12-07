@@ -8,18 +8,23 @@ import {
   FIELD_LABEL_CLASSES,
   fieldClasses,
   LinkButton,
-  useForm,
 } from "@/shared";
-import type { ProjectValues } from "../types";
-import { validateProject } from "../utils/validateProject";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm } from "react-hook-form";
+import {
+  projectSchema,
+  type ProjectFormInput,
+  type ProjectFormValues,
+} from "../schema";
 
 interface Props {
   title: string;
-  initialValues: ProjectValues;
+  initialValues: ProjectFormInput;
   submitLabel: string;
   isSubmitting: boolean;
-  onSubmit: (values: ProjectValues) => void;
+  onSubmit: (values: ProjectFormValues) => void;
   cancelTo: string;
+  schema: typeof projectSchema;
 }
 
 export function ProjectForm({
@@ -29,19 +34,23 @@ export function ProjectForm({
   isSubmitting,
   onSubmit,
   cancelTo,
+  schema,
 }: Props) {
-  const { values, errors, handleChange, handleSubmit } = useForm(
-    initialValues,
-    (values) => validateProject(values, initialValues),
-    onSubmit,
-  );
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<ProjectFormInput, unknown, ProjectFormValues>({
+    resolver: zodResolver(schema),
+    defaultValues: initialValues,
+  });
 
   return (
     <Card>
       <CardHeader>
         <h3>{title}</h3>
       </CardHeader>
-      <form onSubmit={handleSubmit}>
+      <form onSubmit={handleSubmit(onSubmit)} noValidate>
         <CardBody>
           <div className="space-y-4">
             <div className="flex flex-col gap-1">
@@ -49,16 +58,15 @@ export function ProjectForm({
                 Nome do Projeto:
               </label>
               <input
-                className={fieldClasses(!!errors.name)}
                 id="projectName"
-                type="text"
-                name="name"
-                value={values.name}
-                onChange={handleChange}
+                className={fieldClasses(!!errors.name)}
+                {...register("name")}
                 aria-invalid={!!errors.name}
               />
               {errors.name && (
-                <span className={FIELD_ERROR_CLASSES}>{errors.name}</span>
+                <span className={FIELD_ERROR_CLASSES}>
+                  {errors.name.message}
+                </span>
               )}
             </div>
 
@@ -72,15 +80,13 @@ export function ProjectForm({
               <textarea
                 className={`${fieldClasses(!!errors.description)} resize-y`}
                 id="projectDescription"
-                name="description"
+                {...register("description")}
                 rows={4}
-                value={values.description}
-                onChange={handleChange}
                 aria-invalid={!!errors.description}
               />
               {errors.description && (
                 <span className={FIELD_ERROR_CLASSES}>
-                  {errors.description}
+                  {errors.description.message}
                 </span>
               )}
             </div>
@@ -93,13 +99,13 @@ export function ProjectForm({
                 className={`${fieldClasses(!!errors.maxRoles)} max-w-40`}
                 id="projectMaxRoles"
                 type="number"
-                name="maxRoles"
-                value={values.maxRoles}
-                onChange={handleChange}
+                {...register("maxRoles")}
                 aria-invalid={!!errors.maxRoles}
               />
               {errors.maxRoles && (
-                <span className={FIELD_ERROR_CLASSES}>{errors.maxRoles}</span>
+                <span className={FIELD_ERROR_CLASSES}>
+                  {errors.maxRoles.message}
+                </span>
               )}
             </div>
           </div>
