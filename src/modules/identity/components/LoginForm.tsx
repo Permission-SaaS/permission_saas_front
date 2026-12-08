@@ -1,20 +1,22 @@
 import {
+  Alert,
+  AlertDescription,
   Button,
   Card,
-  CardBody,
-  CardFooter,
+  CardContent,
   CardHeader,
-  FIELD_ERROR_CLASSES,
-  FIELD_LABEL_CLASSES,
-  fieldClasses,
-  type Violation,
+  CardTitle,
+  Input,
+  Label,
 } from "@/shared";
-import { SignIn } from "@phosphor-icons/react";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { SignIn, WarningCircle } from "@phosphor-icons/react";
 import { useState } from "react";
+import { useForm } from "react-hook-form";
 import { useDispatch } from "react-redux";
+import { loginSchema, type LoginValues } from "../schema";
 import { loggedIn } from "../store/authSlice";
-import type { LoginValues, User } from "../types";
-import { validateLogin } from "../utils/validateLogin";
+import type { User } from "../types";
 
 const DEMO_USER: User = {
   name: "Usuário Demo",
@@ -23,9 +25,10 @@ const DEMO_USER: User = {
 
 const DEMO_USER_PASSWORD = "demo@123";
 
+// O login ainda é simulado no front: o bloco 4 troca esta conferência pela chamada à API.
 const isDemoUser = (values: LoginValues) => {
   return (
-    values.email.trim().toLowerCase() === DEMO_USER.email &&
+    values.email.toLowerCase() === DEMO_USER.email &&
     values.password === DEMO_USER_PASSWORD
   );
 };
@@ -33,99 +36,86 @@ const isDemoUser = (values: LoginValues) => {
 export function LoginForm() {
   const dispatch = useDispatch();
 
-  const [errors, setErrors] = useState<Violation<LoginValues>>({});
   const [loginError, setLoginError] = useState<string | null>(null);
 
-  const handleSubmit = (event: React.SubmitEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<LoginValues>({
+    resolver: zodResolver(loginSchema),
+    defaultValues: { email: "", password: "" },
+  });
 
-    const data = new FormData(event.currentTarget);
-    const values: LoginValues = {
-      email: String(data.get("email") ?? ""),
-      password: String(data.get("password") ?? ""),
-    };
-
-    const foundErrors = validateLogin(values);
-    setErrors(foundErrors);
-    setLoginError(null);
-
-    if (Object.keys(foundErrors).length !== 0) {
-      return;
-    }
-
+  const onSubmit = (values: LoginValues) => {
     if (!isDemoUser(values)) {
-      setLoginError("E-mail ou senha inválidos.");
+      setLoginError("E-mail ou senha incorretos.");
       return;
     }
 
+    setLoginError(null);
     dispatch(loggedIn({ name: DEMO_USER.name, email: DEMO_USER.email }));
   };
 
   return (
     <Card>
       <CardHeader>
-        <h3>Entrar</h3>
+        <CardTitle className="text-xl">Entrar</CardTitle>
       </CardHeader>
-      <form onSubmit={handleSubmit} noValidate>
-        <CardBody>
-          <div className="space-y-4">
-            <p className="rounded-md border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-800">
-              Login de demonstração: <strong>{DEMO_USER.email}</strong> e a
-              senha <strong>{DEMO_USER_PASSWORD}</strong>.
-            </p>
+      <CardContent>
+        <form
+          className="space-y-4"
+          onSubmit={handleSubmit(onSubmit)}
+          noValidate
+        >
+          <p className="rounded-xs bg-info-subtle px-3 py-2 text-sm text-info">
+            Login de demonstração: <strong>{DEMO_USER.email}</strong> e a senha{" "}
+            <strong>{DEMO_USER_PASSWORD}</strong>.
+          </p>
 
-            <div className="flex flex-col gap-1">
-              <label className={FIELD_LABEL_CLASSES} htmlFor="loginEmail">
-                E-mail:
-              </label>
-              <input
-                className={fieldClasses(!!errors.email)}
-                id="loginEmail"
-                type="email"
-                name="email"
-                autoComplete="email"
-                aria-invalid={!!errors.email}
-              />
-              {errors.email && (
-                <span className={FIELD_ERROR_CLASSES}>{errors.email}</span>
-              )}
-            </div>
+          <div className="space-y-2">
+            <Label htmlFor="loginEmail">E-mail</Label>
+            <Input
+              id="loginEmail"
+              type="email"
+              autoComplete="email"
+              aria-invalid={!!errors.email}
+              {...register("email")}
+            />
+            {errors.email && (
+              <p className="text-sm text-destructive">{errors.email.message}</p>
+            )}
+          </div>
 
-            <div className="flex flex-col gap-1">
-              <label className={FIELD_LABEL_CLASSES} htmlFor="loginPassword">
-                Senha:
-              </label>
-              <input
-                className={fieldClasses(!!errors.password)}
-                id="loginPassword"
-                type="password"
-                name="password"
-                autoComplete="current-password"
-                aria-invalid={!!errors.password}
-              />
-              {errors.password && (
-                <span className={FIELD_ERROR_CLASSES}>{errors.password}</span>
-              )}
-            </div>
-
-            {loginError && (
-              <p
-                className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
-                role="alert"
-              >
-                {loginError}
+          <div className="space-y-2">
+            <Label htmlFor="loginPassword">Senha</Label>
+            <Input
+              id="loginPassword"
+              type="password"
+              autoComplete="current-password"
+              aria-invalid={!!errors.password}
+              {...register("password")}
+            />
+            {errors.password && (
+              <p className="text-sm text-destructive">
+                {errors.password.message}
               </p>
             )}
           </div>
-        </CardBody>
 
-        <CardFooter>
-          <Button variant="primary" type="submit">
-            <SignIn size={16} weight="bold" aria-hidden="true" />
+          {loginError && (
+            <Alert variant="destructive">
+              <WarningCircle aria-hidden="true" />
+              <AlertDescription>{loginError}</AlertDescription>
+            </Alert>
+          )}
+
+          <Button type="submit" className="w-full">
+            <SignIn weight="bold" aria-hidden="true" />
             Entrar
           </Button>
-        </CardFooter>
-      </form>
+        </form>
+      </CardContent>
     </Card>
   );
 }

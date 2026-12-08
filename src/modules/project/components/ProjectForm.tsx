@@ -1,14 +1,4 @@
-import {
-  Button,
-  Card,
-  CardBody,
-  CardFooter,
-  CardHeader,
-  FIELD_ERROR_CLASSES,
-  FIELD_LABEL_CLASSES,
-  fieldClasses,
-  LinkButton,
-} from "@/shared";
+import { Button, Input, Label, Textarea } from "@/shared";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import {
@@ -18,22 +8,21 @@ import {
 } from "../schema";
 
 interface Props {
-  title: string;
   initialValues: ProjectFormInput;
   submitLabel: string;
   isSubmitting: boolean;
   onSubmit: (values: ProjectFormValues) => void;
-  cancelTo: string;
+  onCancel: () => void;
   schema: typeof projectSchema;
 }
 
+// Só os campos: o título fica no sheet que embrulha o formulário (ProjectCreatePage e ProjectEditPage).
 export function ProjectForm({
-  title,
   initialValues,
   submitLabel,
   isSubmitting,
   onSubmit,
-  cancelTo,
+  onCancel,
   schema,
 }: Props) {
   const {
@@ -46,78 +35,71 @@ export function ProjectForm({
   });
 
   return (
-    <Card>
-      <CardHeader>
-        <h3>{title}</h3>
-      </CardHeader>
-      <form onSubmit={handleSubmit(onSubmit)} noValidate>
-        <CardBody>
-          <div className="space-y-4">
-            <div className="flex flex-col gap-1">
-              <label className={FIELD_LABEL_CLASSES} htmlFor="projectName">
-                Nome do Projeto:
-              </label>
-              <input
-                id="projectName"
-                className={fieldClasses(!!errors.name)}
-                {...register("name")}
-                aria-invalid={!!errors.name}
-              />
-              {errors.name && (
-                <span className={FIELD_ERROR_CLASSES}>
-                  {errors.name.message}
-                </span>
-              )}
-            </div>
+    <form className="space-y-5" onSubmit={handleSubmit(onSubmit)} noValidate>
+      <div className="space-y-2">
+        <Label htmlFor="projectName">Nome do projeto</Label>
+        <Input
+          id="projectName"
+          aria-invalid={!!errors.name}
+          {...register("name")}
+        />
+        {errors.name && (
+          <p className="text-sm text-destructive">{errors.name.message}</p>
+        )}
+      </div>
 
-            <div className="flex flex-col gap-1">
-              <label
-                className={FIELD_LABEL_CLASSES}
-                htmlFor="projectDescription"
-              >
-                Descrição:
-              </label>
-              <textarea
-                className={`${fieldClasses(!!errors.description)} resize-y`}
-                id="projectDescription"
-                {...register("description")}
-                rows={4}
-                aria-invalid={!!errors.description}
-              />
-              {errors.description && (
-                <span className={FIELD_ERROR_CLASSES}>
-                  {errors.description.message}
-                </span>
-              )}
-            </div>
+      <div className="space-y-2">
+        <Label htmlFor="projectDescription">
+          Descrição
+          <span className="font-normal text-muted-foreground">(opcional)</span>
+        </Label>
+        <Textarea
+          id="projectDescription"
+          rows={4}
+          aria-invalid={!!errors.description}
+          {...register("description")}
+        />
+        {errors.description && (
+          <p className="text-sm text-destructive">
+            {errors.description.message}
+          </p>
+        )}
+      </div>
 
-            <div className="flex flex-col gap-1">
-              <label className={FIELD_LABEL_CLASSES} htmlFor="projectMaxRoles">
-                Máximo de cargos:
-              </label>
-              <input
-                className={`${fieldClasses(!!errors.maxRoles)} max-w-40`}
-                id="projectMaxRoles"
-                type="number"
-                {...register("maxRoles")}
-                aria-invalid={!!errors.maxRoles}
-              />
-              {errors.maxRoles && (
-                <span className={FIELD_ERROR_CLASSES}>
-                  {errors.maxRoles.message}
-                </span>
-              )}
-            </div>
-          </div>
-        </CardBody>
+      <div className="space-y-2">
+        <Label htmlFor="projectMaxRoles">Limite de cargos</Label>
+        <Input
+          id="projectMaxRoles"
+          type="number"
+          inputMode="numeric"
+          className="max-w-40"
+          aria-invalid={!!errors.maxRoles}
+          {...register("maxRoles")}
+        />
+        {errors.maxRoles && (
+          <p className="text-sm text-destructive">{errors.maxRoles.message}</p>
+        )}
+      </div>
 
-        <CardFooter>
-          <LinkButton to={cancelTo}>Cancelar</LinkButton>
-          <Button variant="primary" type="submit" disabled={isSubmitting}>
-            {submitLabel}
-          </Button>
-        </CardFooter>
-      </form>
-    </Card>
+      <div className="space-y-2 pt-2">
+        <Button
+          type="submit"
+          size="lg"
+          className="w-full"
+          disabled={isSubmitting}
+        >
+          {submitLabel}
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          size="lg"
+          className="w-full"
+          onClick={onCancel}
+        >
+          Cancelar
+        </Button>
+      </div>
+    </form>
   );
 }

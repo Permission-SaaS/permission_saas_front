@@ -1,24 +1,31 @@
 import {
   Button,
   Card,
-  CardBody,
-  CardFooter,
+  CardContent,
+  CardDescription,
   CardHeader,
-  describeError,
+  CardTitle,
   formatDateTime,
   HttpStatus,
-  LinkButton,
-  Modal,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
 } from "@/shared";
-import { PencilSimple, Trash } from "@phosphor-icons/react";
+import { ArrowLeft, PencilSimple, Trash } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
 import { deleteProject, getProject } from "../api/projectApi";
 import { projectKeys } from "../api/projectKeys";
+import { LoadError } from "./LoadError";
+import { ProjectDeleteDialog } from "./ProjectDeleteDialog";
 import { ProjectNotFound } from "./ProjectNotFound";
+import { ProjectRoles } from "./ProjectRoles";
+import { ProjectRoutes } from "./ProjectRoutes";
 import { ProjectStatusBadge } from "./ProjectStatusBadge";
+import { ProjectUsage } from "./ProjectUsage";
 
 interface Props {
   id: string;
@@ -29,23 +36,7 @@ export function ProjectDetail({ id }: Props) {
 
   const navigate = useNavigate();
 
-  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
-  const [confirmProjectName, setConfirmProjectName] = useState("");
-
-  const handleConfirmProjectNameChange = (
-    event: React.ChangeEvent<HTMLInputElement>,
-  ) => {
-    setConfirmProjectName(event.target.value);
-  };
-
-  const handleDeleteModalClose = () => {
-    setIsDeleteModalOpen(false);
-    setConfirmProjectName("");
-  };
-
-  const handleDeleteModalOpen = () => {
-    setIsDeleteModalOpen(true);
-  };
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
 
   const {
     data: project,
@@ -80,12 +71,12 @@ export function ProjectDetail({ id }: Props) {
       }
     },
     onSettled: () => {
-      handleDeleteModalClose();
+      setIsDeleteDialogOpen(false);
     },
   });
 
   if (isPending) {
-    return <p className="text-sm text-gray-500">Carregando projeto...</p>;
+    return <p className="text-muted-foreground">Carregando o projeto...</p>;
   }
 
   if (isError) {
@@ -94,114 +85,117 @@ export function ProjectDetail({ id }: Props) {
     }
 
     return (
-      <div
-        className="rounded-lg border border-red-200 bg-red-50 p-4"
-        role="alert"
-      >
-        <p className="font-semibold text-red-800">Erro ao carregar o projeto</p>
-        <p className="mt-1 text-sm text-red-700">{describeError(error)}</p>
-      </div>
+      <LoadError title="Não foi possível carregar o projeto." error={error} />
     );
   }
 
-  const isProjectNameConfirmed = confirmProjectName === project.name;
-  const hasError = confirmProjectName !== "" && !isProjectNameConfirmed;
-
-  const handleDeleteProject = () => {
-    if (isProjectNameConfirmed) {
-      deleteProjectDetail(project.id);
-    }
-  };
-
   return (
-    <>
-      <Modal
-        open={isDeleteModalOpen}
-        title="Confirmação de exclusão"
-        onClose={handleDeleteModalClose}
-      >
-        <CardBody>
-          <p className="mb-1">{`Tem certeza que deseja excluir o projeto: "${project.name}" ?`}</p>
-          <label htmlFor="project-name" className="mb-1">
-            Para confirmar, preencha abaixo o nome do projeto e clique em
-            "Excluir":
-          </label>
-          <div className="flex flex-col gap-1">
-            <input
-              className={`rounded-md border px-3 py-1.5 text-sm focus:ring-1 focus:outline-none ${hasError ? "border-red-300 focus:border-red-500 focus:ring-red-500" : "border-gray-300 focus:border-blue-500 focus:ring-blue-500"}`}
-              id="project-name"
-              type="text"
-              name="name"
-              value={confirmProjectName}
-              onChange={handleConfirmProjectNameChange}
-              maxLength={120}
-            />
-            {hasError && (
-              <span className="text-sm text-red-700">
-                Preencha o nome do projeto corretamente.
-              </span>
-            )}
-          </div>
-        </CardBody>
+    <div className="space-y-5">
+      <div className="flex items-center gap-2">
+        <Button
+          asChild
+          variant="ghost"
+          size="icon"
+          aria-label="Voltar para os projetos"
+        >
+          <Link to="/projects">
+            <ArrowLeft aria-hidden="true" />
+          </Link>
+        </Button>
+        <h1 className="min-w-0 truncate text-2xl font-semibold">
+          {project.name}
+        </h1>
+      </div>
 
-        <CardFooter>
-          <Button onClick={handleDeleteModalClose} disabled={isDeleting}>
-            Cancelar
-          </Button>
-          <Button
-            variant="danger"
-            disabled={!isProjectNameConfirmed || isDeleting}
-            onClick={handleDeleteProject}
-          >
-            <Trash size={16} aria-hidden="true" />
-            {isDeleting ? "Deletando..." : "Excluir"}
-          </Button>
-        </CardFooter>
-      </Modal>
+      <div className="flex flex-wrap items-center gap-3">
+        <ProjectStatusBadge active={project.active} />
+        <ProjectUsage project={project} />
+      </div>
 
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between gap-2">
-            <span className="truncate">{project.name}</span>
-            <ProjectStatusBadge active={project.active} />
-          </div>
-        </CardHeader>
-        <CardBody>
-          <div className="space-y-4">
-            <p>{project.description ?? "Sem descrição"}</p>
-            <dl className="grid gap-3 sm:grid-cols-3">
-              <div>
-                <dt className="font-medium text-gray-900">Máximo de cargos</dt>
-                <dd>{project.maxRoles}</dd>
-              </div>
-              <div>
-                <dt className="font-medium text-gray-900">Criado em</dt>
-                <dd>{formatDateTime(project.createdAt)}</dd>
-              </div>
-              {project.updatedAt && (
+      <Button asChild variant="outline" size="lg" className="w-full md:w-auto">
+        <Link to="edit">
+          <PencilSimple aria-hidden="true" />
+          Editar
+        </Link>
+      </Button>
+
+      <Tabs defaultValue="general">
+        <TabsList className="w-full md:w-auto">
+          <TabsTrigger value="general">Geral</TabsTrigger>
+          <TabsTrigger value="roles">Cargos</TabsTrigger>
+          <TabsTrigger value="routes">Rotas</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="general" className="space-y-4">
+          <Card>
+            <CardContent>
+              <dl className="space-y-4">
                 <div>
-                  <dt className="font-medium text-gray-900">Atualizado em</dt>
-                  <dd>{formatDateTime(project.updatedAt)}</dd>
+                  <dt className="text-sm text-muted-foreground">Descrição</dt>
+                  <dd>{project.description ?? "Sem descrição."}</dd>
                 </div>
-              )}
-            </dl>
-          </div>
-        </CardBody>
-        <CardFooter>
-          <LinkButton to={`/projects/${id}/edit`}>
-            <PencilSimple size={16} aria-hidden="true" />
-            Editar
-          </LinkButton>
-          <Button
-            variant="danger"
-            disabled={isDeleting}
-            onClick={handleDeleteModalOpen}
-          >
-            <Trash size={16} aria-hidden="true" />
-            Excluir
-          </Button>
-        </CardFooter>
-      </Card>
-    </>
+                <div>
+                  <dt className="text-sm text-muted-foreground">
+                    Limite de cargos
+                  </dt>
+                  <dd>
+                    {project.maxRoles} ({project.roles.length} em uso)
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-sm text-muted-foreground">Criado em</dt>
+                  <dd>{formatDateTime(project.createdAt)}</dd>
+                </div>
+                {project.updatedAt && (
+                  <div>
+                    <dt className="text-sm text-muted-foreground">
+                      Atualizado em
+                    </dt>
+                    <dd>{formatDateTime(project.updatedAt)}</dd>
+                  </div>
+                )}
+              </dl>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg">Excluir projeto</CardTitle>
+              <CardDescription>
+                Os cargos, as rotas e as concessões deste projeto também são
+                excluídos.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Button
+                variant="outline"
+                size="lg"
+                className="w-full border-destructive text-destructive hover:bg-destructive-subtle hover:text-destructive md:w-auto"
+                onClick={() => setIsDeleteDialogOpen(true)}
+              >
+                <Trash aria-hidden="true" />
+                Excluir projeto
+              </Button>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="roles">
+          <ProjectRoles roles={project.roles} />
+        </TabsContent>
+
+        <TabsContent value="routes">
+          <ProjectRoutes routes={project.routes} />
+        </TabsContent>
+      </Tabs>
+
+      <ProjectDeleteDialog
+        project={project}
+        open={isDeleteDialogOpen}
+        onOpenChange={setIsDeleteDialogOpen}
+        onConfirm={() => deleteProjectDetail(project.id)}
+        isDeleting={isDeleting}
+      />
+    </div>
   );
 }

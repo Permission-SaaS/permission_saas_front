@@ -1,7 +1,8 @@
-import { LoginPage, PrivateRoute } from "@/modules/identity";
+import { AccountPage, LoginPage, PrivateRoute } from "@/modules/identity";
 import {
+  ProjectCreatePage,
   ProjectDetailPage,
-  ProjectFormPage,
+  ProjectEditPage,
   ProjectListPage,
 } from "@/modules/project";
 import { Navigate, Route, Routes } from "react-router";
@@ -15,10 +16,15 @@ export function AppRoutes() {
       <Route element={<PrivateRoute />}>
         <Route element={<AppLayout />}>
           <Route index element={<Navigate to="/projects" replace />} />
-          <Route path="/projects" element={<ProjectListPage />} />
-          <Route path="/projects/new" element={<ProjectFormPage />} />
-          <Route path="/projects/:id" element={<ProjectDetailPage />} />
-          <Route path="/projects/:id/edit" element={<ProjectFormPage />} />
+          {/* Criar e editar são rotas filhas: o sheet abre por cima da lista ou do detalhe, o link
+              continua abrindo direto nele, e o voltar do navegador o fecha. */}
+          <Route path="/projects" element={<ProjectListPage />}>
+            <Route path="new" element={<ProjectCreatePage />} />
+          </Route>
+          <Route path="/projects/:id" element={<ProjectDetailPage />}>
+            <Route path="edit" element={<ProjectEditPage />} />
+          </Route>
+          <Route path="/account" element={<AccountPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Route>

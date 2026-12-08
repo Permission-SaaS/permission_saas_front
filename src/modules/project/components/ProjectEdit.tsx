@@ -1,4 +1,4 @@
-import { describeError, HttpStatus } from "@/shared";
+import { HttpStatus } from "@/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
@@ -10,11 +10,13 @@ import {
   type ProjectFormValues,
 } from "../schema";
 import type { Project } from "../types";
+import { LoadError } from "./LoadError";
 import { ProjectForm } from "./ProjectForm";
 import { ProjectNotFound } from "./ProjectNotFound";
 
 interface Props {
   id: string;
+  onCancel: () => void;
 }
 
 const toProjectFormInput = (project: Project): ProjectFormInput => ({
@@ -23,7 +25,7 @@ const toProjectFormInput = (project: Project): ProjectFormInput => ({
   maxRoles: project.maxRoles.toString(),
 });
 
-export function ProjectEdit({ id }: Props) {
+export function ProjectEdit({ id, onCancel }: Props) {
   const queryClient = useQueryClient();
 
   const navigate = useNavigate();
@@ -75,9 +77,7 @@ export function ProjectEdit({ id }: Props) {
   });
 
   if (isPending) {
-    return (
-      <p className="text-sm text-gray-500">Carregando dados do projeto...</p>
-    );
+    return <p className="text-muted-foreground">Carregando o projeto...</p>;
   }
 
   if (isError) {
@@ -86,25 +86,18 @@ export function ProjectEdit({ id }: Props) {
     }
 
     return (
-      <div
-        className="rounded-lg border border-red-200 bg-red-50 p-4"
-        role="alert"
-      >
-        <p className="font-semibold text-red-800">Erro ao carregar o projeto</p>
-        <p className="mt-1 text-sm text-red-700">{describeError(error)}</p>
-      </div>
+      <LoadError title="Não foi possível carregar o projeto." error={error} />
     );
   }
 
   return (
     <ProjectForm
-      title={`Editando Projeto: ${project.name}`}
       initialValues={toProjectFormInput(project)}
       schema={editProjectSchema(Boolean(project.description))}
       submitLabel={isEditing ? "Salvando..." : "Salvar"}
       isSubmitting={isEditing}
       onSubmit={editProject}
-      cancelTo={`/projects/${id}`}
+      onCancel={onCancel}
     />
   );
 }

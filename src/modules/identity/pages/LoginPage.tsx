@@ -17,11 +17,9 @@ export function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gray-50 p-6">
+    <div className="flex min-h-screen items-center justify-center p-4">
       <div className="w-full max-w-sm space-y-4">
-        <h1 className="text-center text-xl font-semibold text-gray-900">
-          Permission SaaS
-        </h1>
+        <h1 className="text-center text-xl font-semibold">Permission SaaS</h1>
         <LoginForm />
       </div>
     </div>

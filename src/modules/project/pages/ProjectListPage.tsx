@@ -1,32 +1,23 @@
-import { describeError, LinkButton, useDebounce } from "@/shared";
-import { Plus } from "@phosphor-icons/react";
+import { Button, Checkbox, Input, Label, useDebounce } from "@/shared";
+import { MagnifyingGlass, Plus } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import { Link, Outlet } from "react-router";
 import { listProjects } from "../api/projectApi";
 import { projectKeys } from "../api/projectKeys";
+import { LoadError } from "../components/LoadError";
 import { ProjectList } from "../components/ProjectList";
 
-type Status = "all" | "active" | "inactive";
-
-const STATUS_TO_PARAM: Record<Status, boolean | undefined> = {
-  all: undefined,
-  active: true,
-  inactive: false,
-};
-
-const handleSubmitForm = (event: React.SubmitEvent<HTMLFormElement>) => {
-  event.preventDefault();
-};
-
 export function ProjectListPage() {
-  const [projectNameFilter, setProjectNameFilter] = useState("");
-  const [projectStatusFilter, setProjectStatusFilter] = useState<Status>("all");
+  const [nameFilter, setNameFilter] = useState("");
+  const [onlyActive, setOnlyActive] = useState(false);
 
-  const debouncedProjectNameFilter = useDebounce(projectNameFilter);
+  const debouncedNameFilter = useDebounce(nameFilter);
 
+  // "Só ativos" desmarcado não filtra: a API recebe onlyActive só quando é true.
   const filters = {
-    name: debouncedProjectNameFilter,
-    onlyActive: STATUS_TO_PARAM[projectStatusFilter],
+    name: debouncedNameFilter,
+    onlyActive: onlyActive || undefined,
   };
 
   const { isPending, isError, data, error } = useQuery({
@@ -34,77 +25,77 @@ export function ProjectListPage() {
     queryFn: ({ signal }) => listProjects(filters, signal),
   });
 
-  const handleProjectNameFilterChange = (
+  const handleNameFilterChange = (
     event: React.ChangeEvent<HTMLInputElement>,
   ) => {
-    setProjectNameFilter(event.target.value);
+    setNameFilter(event.target.value);
   };
 
-  const handleStatusFilterChange = (
-    event: React.ChangeEvent<HTMLSelectElement>,
-  ) => {
-    setProjectStatusFilter(event.target.value as Status);
+  const handleOnlyActiveChange = (checked: boolean | "indeterminate") => {
+    setOnlyActive(checked === true);
   };
 
   return (
-    <div className="space-y-4 p-6">
+    <div className="mx-auto max-w-6xl space-y-5 p-4 md:p-6">
       <div className="flex items-center justify-between gap-4">
-        <div className="text-xl font-semibold text-gray-900">
-          Lista de Projetos
-        </div>
-        <div>
-          <LinkButton variant="primary" to="/projects/new">
-            <Plus size={16} weight="bold" aria-hidden="true" />
-            Novo Projeto
-          </LinkButton>
-        </div>
+        <h1 className="text-3xl font-semibold">Projetos</h1>
+        <Button asChild size="lg" className="max-md:hidden">
+          <Link to="new">
+            <Plus weight="bold" aria-hidden="true" />
+            Novo projeto
+          </Link>
+        </Button>
       </div>
-      <form
-        className="flex flex-col items-start gap-3"
-        onSubmit={handleSubmitForm}
-      >
-        <div className="flex flex-col gap-1">
-          <label
-            className="text-sm font-medium text-gray-700"
-            htmlFor="search-name"
-          >
-            Buscar por nome:
-          </label>
-          <input
-            className="w-64 rounded-md border border-gray-300 px-3 py-1.5 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 focus:outline-none"
-            id="search-name"
-            type="text"
-            name="name"
-            placeholder="Buscar projetos..."
-            value={projectNameFilter}
-            onChange={handleProjectNameFilterChange}
+
+      <div className="flex flex-col gap-4 md:flex-row md:items-center">
+        <div className="relative md:w-96">
+          <MagnifyingGlass
+            className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-muted-foreground"
+            aria-hidden="true"
+          />
+          <Input
+            className="h-11 pl-10"
+            type="search"
+            placeholder="Buscar por nome"
+            aria-label="Buscar por nome"
+            value={nameFilter}
+            onChange={handleNameFilterChange}
             maxLength={120}
           />
         </div>
-        <div className="flex flex-col gap-1">
-          <label className="text-sm font-medium text-gray-700" htmlFor="status">
-            Status:
-          </label>
-          <select
-            value={projectStatusFilter}
-            className="rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 focus:outline-none"
-            name="status"
-            id="status"
-            onChange={handleStatusFilterChange}
-          >
-            <option value="all">Todos</option>
-            <option value="active">Ativos</option>
-            <option value="inactive">Inativos</option>
-          </select>
+
+        <div className="flex items-center justify-between gap-4">
+          <div className="flex items-center gap-2">
+            <Checkbox
+              id="onlyActive"
+              checked={onlyActive}
+              onCheckedChange={handleOnlyActiveChange}
+            />
+            <Label htmlFor="onlyActive" className="font-normal">
+              Só ativos
+            </Label>
+          </div>
+          {data && (
+            <span className="text-sm text-muted-foreground">
+              {data.length} {data.length === 1 ? "projeto" : "projetos"}
+            </span>
+          )}
         </div>
-      </form>
-      {isPending && <div className="text-sm text-gray-500">Carregando...</div>}
+      </div>
+
+      {isPending && <p className="text-muted-foreground">Carregando...</p>}
 
       {isError && (
-        <div className="text-sm text-red-600">Erro: {describeError(error)}</div>
+        <LoadError
+          title="Não foi possível carregar os projetos."
+          error={error}
+        />
       )}
 
       {data && <ProjectList projects={data} />}
+
+      {/* /projects/new abre o sheet de criar por cima da lista. */}
+      <Outlet />
     </div>
   );
 }

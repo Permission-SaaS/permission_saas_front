@@ -1,13 +1,24 @@
+import { Badge } from "@/shared";
+import { CheckCircle, MinusCircle } from "@phosphor-icons/react";
+
 interface Props {
   active: boolean;
 }
 
 export function ProjectStatusBadge({ active }: Props) {
+  if (active) {
+    return (
+      <Badge className="shrink-0 bg-success-subtle text-success">
+        <CheckCircle aria-hidden="true" />
+        Ativo
+      </Badge>
+    );
+  }
+
   return (
-    <span
-      className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${active ? "bg-green-100 text-green-800" : "bg-gray-100 text-gray-600"}`}
-    >
-      {active ? "Ativo" : "Inativo"}
-    </span>
+    <Badge className="shrink-0 bg-muted text-muted-foreground">
+      <MinusCircle aria-hidden="true" />
+      Inativo
+    </Badge>
   );
 }

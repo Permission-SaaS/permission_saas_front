@@ -1,3 +1,5 @@
+import { Alert, AlertDescription, AlertTitle } from "@/shared";
+import { WarningCircle } from "@phosphor-icons/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
@@ -23,7 +25,11 @@ const toCreateProjectRequest = (
   values: ProjectFormValues,
 ): CreateProjectRequest => ({ clientId: CLIENT_ID, ...values });
 
-export function ProjectCreate() {
+interface Props {
+  onCancel: () => void;
+}
+
+export function ProjectCreate({ onCancel }: Props) {
   const queryClient = useQueryClient();
 
   const navigate = useNavigate();
@@ -45,30 +51,25 @@ export function ProjectCreate() {
 
   if (CLIENT_ID === "") {
     return (
-      <div
-        className="rounded-lg border border-red-200 bg-red-50 p-4"
-        role="alert"
-      >
-        <p className="font-semibold text-red-800">
-          Não é possível criar projetos
-        </p>
-        <p className="mt-1 text-sm text-red-700">
+      <Alert variant="destructive">
+        <WarningCircle aria-hidden="true" />
+        <AlertTitle>Não é possível criar projetos.</AlertTitle>
+        <AlertDescription>
           Falta a variável VITE_DEV_CLIENT_ID com o id do cliente. Crie o
           arquivo .env.local a partir do .env.example.
-        </p>
-      </div>
+        </AlertDescription>
+      </Alert>
     );
   }
 
   return (
     <ProjectForm
-      title="Novo Projeto"
       initialValues={EMPTY_VALUES}
       schema={projectSchema}
-      submitLabel={isCreating ? "Criando..." : "Criar"}
+      submitLabel={isCreating ? "Criando..." : "Criar projeto"}
       isSubmitting={isCreating}
       onSubmit={createNewProject}
-      cancelTo="/projects"
+      onCancel={onCancel}
     />
   );
 }

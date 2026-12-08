@@ -1,3 +1,4 @@
+export { ProjectCreatePage } from "./pages/ProjectCreatePage";
 export { ProjectDetailPage } from "./pages/ProjectDetailPage";
-export { ProjectFormPage } from "./pages/ProjectFormPage";
+export { ProjectEditPage } from "./pages/ProjectEditPage";
 export { ProjectListPage } from "./pages/ProjectListPage";
