@@ -23,54 +23,44 @@ src/
 │   ├── providers.tsx       # Providers: junta os providers do app (Redux e React Query) e o <Toaster /> dos avisos
 │   ├── queryClient.ts      # o QueryClient, o cache do React Query, criado uma vez só
 │   ├── store.ts            # a store do Redux, com a sessão lida e gravada no localStorage
-│   ├── router.tsx          # AppRoutes: a árvore de rotas, com a rota privada em volta do layout
+│   ├── router.tsx          # AppRoutes: a árvore de rotas, com a rota privada em volta do layout e criar e editar como rotas filhas
 │   ├── NotFoundPage.tsx    # o 404
 │   └── layout/
-│       └── AppLayout.tsx   # cabeçalho (menu, nome de quem entrou e Sair) e <Outlet />
+│       └── AppLayout.tsx   # o cabeçalho (fino no celular), a barra de baixo do celular (Projetos, Novo, Conta) e o <Outlet />
 ├── modules/
 │   ├── identity/           # login simulado e sessão   ↔ módulo identity
-│   │   ├── index.ts        # PrivateRoute, LoginPage, authSlice, loggedOut, selectCurrentUser
-│   │   ├── components/     # LoginForm (não controlado) e PrivateRoute (o porteiro das telas do app)
-│   │   ├── pages/          # LoginPage: o formulário, ou o redirecionamento de quem já entrou
+│   │   ├── index.ts        # PrivateRoute, AccountPage, LoginPage, authSlice, loggedOut, selectCurrentUser
+│   │   ├── components/     # LoginForm (React Hook Form + Zod) e PrivateRoute (o porteiro das telas do app)
+│   │   ├── pages/          # LoginPage (o formulário, ou o redirecionamento de quem já entrou) e AccountPage (nome, e-mail e Sair)
 │   │   ├── store/
 │   │   │   └── authSlice.ts    # a sessão: o user ou null, os eventos loggedIn e loggedOut, os selectors
-│   │   ├── utils/
-│   │   │   └── validateLogin.ts    # o formato do e-mail e da senha
-│   │   └── types.ts        # User e os valores do formulário (LoginValues)
+│   │   ├── schema.ts       # as regras do login (Zod) e o tipo dos valores (LoginValues)
+│   │   └── types.ts        # User
 │   └── project/            # CRUD de projetos   ↔ módulo project
 │       ├── index.ts
 │       ├── api/
 │       │   ├── projectApi.ts   # as chamadas HTTP do módulo, pelo apiClient
 │       │   └── projectKeys.ts  # as chaves de cache do React Query
-│       ├── components/     # ProjectList (a mensagem de vazio ou a grade), ProjectCard (um projeto no Card), ProjectDetail (busca, mostra e exclui), ProjectNotFound, ProjectStatusBadge, ProjectForm (os campos), ProjectCreate e ProjectEdit (a busca, a mutação e os avisos de cada ação)
-│       ├── pages/          # ProjectListPage, ProjectDetailPage, ProjectFormPage
+│       ├── components/     # ProjectList, ProjectCard (o card inteiro é link), ProjectUsage, ProjectStatusBadge, HttpMethodBadge, ProjectDetail (busca, mostra, abas e exclui), ProjectDeleteDialog (a exclusão em dois passos), ProjectRoles e ProjectRoutes (só leitura), ProjectNotFound, LoadError, ProjectForm (os campos), ProjectCreate e ProjectEdit (a busca, a mutação e os avisos)
+│       ├── pages/          # ProjectListPage e ProjectDetailPage e, como rotas filhas, ProjectCreatePage e ProjectEditPage (o sheet)
 │       ├── schema.ts       # as regras do formulário de projeto (Zod) e os tipos dos valores, que saem dele
 │       └── types.ts        # os tipos dos DTOs da API
 └── shared/                 # genérico, sem regra de negócio
-    ├── index.ts            # barrel: só o que é público (ErrorBoundary, Button, LinkButton, Card e as partes dele, Modal, as classes dos campos de formulário, apiClient, HttpError, HttpStatus, Toaster, useDebounce, useForm e o tipo Violation, describeError, formatDateTime, isUuid)
+    ├── index.ts            # barrel: só o que é público (os componentes do shadcn/ui que as telas usam, ResponsiveSheet, ErrorBoundary, apiClient, HttpError, HttpStatus, Toaster, useDebounce, describeError, formatDateTime, isUuid)
     ├── api/
     │   ├── apiClient.ts    # a instância do Axios: prefixo /api, timeout de 5 s e a conversão dos erros
     │   ├── HttpError.ts    # o erro de toda chamada, com o kind e o status
     │   └── HttpStatus.ts   # os códigos HTTP que o front compara, pelo nome
     ├── components/
-    │   ├── ui/             # os componentes do shadcn/ui, gerados pela CLI (bloco 2 da disciplina Full Stack); hoje, o sonner.tsx
-    │   ├── Button/         # os botões: a variante (default, danger, primary) vem por prop
-    │   │   ├── Button.tsx
-    │   │   ├── LinkButton.tsx      # um Link com a aparência de botão
-    │   │   └── buttonClasses.ts    # as classes de cada variante: interno
-    │   ├── Card/           # a caixa e as partes dela, todas públicas: o conteúdo vem pelo children
-    │   │   ├── Card.tsx
-    │   │   ├── CardHeader.tsx
-    │   │   ├── CardBody.tsx
-    │   │   └── CardFooter.tsx
+    │   ├── ui/             # os componentes do shadcn/ui, gerados pela CLI: alert, badge, button, card, checkbox, dialog, drawer, input, label, sheet, sonner, tabs, textarea
     │   ├── ErrorBoundary/  # componente com arquivo satélite vira pasta
     │   │   ├── ErrorBoundary.tsx
     │   │   └── ErrorBoundaryFallback.tsx   # interno: fora do barrel
-    │   ├── Modal.tsx       # a caixa sobre a tela, no <dialog> nativo: o conteúdo vem pelo children
-    │   └── formClasses.ts  # as classes do label, do campo (com e sem erro) e da mensagem de erro
+    │   └── ResponsiveSheet/
+    │       └── ResponsiveSheet.tsx     # o painel do formulário curto: Drawer no celular, Sheet a partir do md
     ├── hooks/
     │   ├── useDebounce.ts  # o valor atrasado: só acompanha o original depois de uma pausa
-    │   └── useForm.ts      # os valores e os erros de um formulário, validado no envio
+    │   └── useMediaQuery.ts    # se a media query bate agora, redesenhando quando ela muda
     └── utils/
         ├── describeError.ts    # o texto de um erro de leitura, escolhido pelo kind
         ├── formatDateTime.ts   # a data ISO da API em texto pt-BR, no fuso de quem usa
@@ -133,9 +123,9 @@ A pergunta que decide é **o que o arquivo precisa importar**:
 | -------------------------------------------------------- | ---------------- | --------------------------------------------------------------- |
 | importa coisas de vários módulos                         | `app`            | o router, o `AppLayout`, cujo menu aponta para todos os módulos |
 | tem regra de negócio de um módulo                        | o próprio módulo | `ProjectDetail`, `ProjectCard`                                  |
-| não importa nada de `modules` e não tem regra de negócio | `shared`         | `Button`, `Card`, `httpClient`                                  |
+| não importa nada de `modules` e não tem regra de negócio | `shared`         | `Button`, `ResponsiveSheet`, `apiClient`                        |
 
-- **Peça visual sem domínio nasce no `shared`** (decidido em 03/11): `Button`, `Card`, `Modal`. Ela só
+- **Peça visual sem domínio nasce no `shared`** (decidido em 03/11): os componentes do shadcn/ui e o `ResponsiveSheet`. Ela só
   desenha uma caixa e recebe o conteúdo pelo `children`, então não tem nada de módulo nenhum para
   carregar. Quem põe o domínio é o componente do módulo que a usa, como o `ProjectCard` em cima do
   `Card`.
@@ -158,15 +148,20 @@ React Router 8 no **modo declarativo**: `<BrowserRouter>`, `<Routes>` e `<Route>
   | `/projects/new`      | criação |
   | `/projects/:id`      | detalhe |
   | `/projects/:id/edit` | edição  |
+  | `/account`           | conta   |
 
-- **Criar e editar usam a mesma página**, que decide pela presença do `:id`.
+- **Criar e editar são rotas filhas** (decidido em 18/11, feito em 07/12): `/projects/new` é filha de
+  `/projects`, e `/projects/:id/edit` é filha de `/projects/:id`. A página de cima desenha o `<Outlet />`,
+  e a filha abre o `ResponsiveSheet` por cima dela. O link continua abrindo direto no sheet, o voltar do
+  navegador o fecha, e fechar o sheet navega para a rota de cima.
 - **O `*` (404) fica por último.** A ordem não muda qual rota casa, já que o React Router ordena por
   especificidade, mas quem lê espera o 404 no fim.
 - **Redirecionamento com `<Navigate to="..." replace />`.** Sem o `replace`, o botão Voltar cairia de
   novo na URL que redireciona.
 - **Navegação interna sempre com `Link` ou `NavLink`, nunca com `<a href>`.** O `<a href>` recarrega o
   app e perde todo o state. Ele fica só para links externos.
-- **No menu, `NavLink`**, com `end` quando o link deve ficar ativo só na URL exata.
+- **No menu, o link ativo é calculado pelo `pathname`** (desde 07/12): "Projetos" fica marcado na lista e no
+  detalhe, mas não no `/projects/new`, que marca o "Novo". O `NavLink` não expressa essa exceção.
 - **Parâmetro da URL é sempre `string | undefined`** e pode vir em qualquer formato, porque qualquer um
   digita a URL. Valide antes de usar (ver [Validação](#validação)).
 - **Rota privada é uma rota de layout** (decidido em 12/11): a `PrivateRoute`, do `identity`, fica em
@@ -219,8 +214,8 @@ fica em português.
     são métodos normais;
   - os modificadores de acesso são explícitos (`public`, `private`), por legibilidade, e o que só a
     classe usa é `private`.
-- **Dado fixo fica fora do componente** (decidido em 19/10), no nível do arquivo, como o array `routes`
-  do `AppLayout`. O corpo do componente roda a cada render, então tudo o que é declarado ali é recriado
+- **Dado fixo fica fora do componente** (decidido em 19/10), no nível do arquivo, como o `METHOD_CLASSES`
+  do `HttpMethodBadge`. O corpo do componente roda a cada render, então tudo o que é declarado ali é recriado
   toda vez. Um dado que não depende de props, de state nem de hook não precisa disso. Os benefícios:
   - **leitura:** quem abre o arquivo vê na hora que é um dado fixo, e não algo calculado a partir do state;
   - **referência estável:** o mesmo objeto em todos os renders. Um array recriado é sempre "outro" para o
@@ -241,14 +236,22 @@ fica em português.
   a chamada lança um `ReferenceError`. O TypeScript e o ESLint não acusam, porque o uso fica dentro de
   uma função.
 
-- **Modal usa o `<dialog>` nativo** (decidido em 04/11), controlado pelas props `open` e `onClose`, como
-  um input por `value` e `onChange`. O `showModal()` já traz o Esc, o foco preso dentro do modal e o fundo
-  escurecido, e o conteúdo desmonta ao fechar. Quando o projeto adotar componentes de UI, o `Modal` pode
-  ser substituído ou ampliado.
+- **Diálogo pelo `Dialog` do shadcn/ui** (desde 07/12, no lugar do `Modal` próprio), controlado pelas props
+  `open` e `onOpenChange`; o Radix por baixo traz o Esc, o foco preso e o fundo escurecido. A exclusão é
+  em dois passos (`ProjectDeleteDialog`, decidido em 17/11): o aviso do que é excluído e, depois, digitar o
+  nome; o erro só aparece quando o texto deixa de bater com o começo do nome, e o botão só liga com o nome
+  exato. No celular, o diálogo encosta embaixo.
 
-- **Botão sempre pelo `Button` ou `LinkButton` do `shared`** (decidido em 04/11), com a variante por prop
-  e sem `className`, para o visual ficar num lugar só. O `Button` usa `type="button"` por padrão, para não
-  enviar um formulário sem querer; o botão de envio pede `type="submit"`.
+- **Formulário curto abre num `ResponsiveSheet`** (decidido em 18/11): de baixo no celular (o `Drawer`,
+  que fecha arrastando pela alça) e pela direita, com 480 px, a partir do `md` (o `Sheet`). Quem abre e
+  fecha é a rota (ver [Rotas](#rotas)).
+
+- **Botão sempre pelo `Button` do `shared`** (o do shadcn/ui, desde 07/12), com a variante (`default`,
+  `outline`, `ghost`...) e o tamanho por prop. O `className` fica para largura e posição; a cor vem da
+  variante, e a exceção é o vermelho cheio da exclusão, que o `destructive` do shadcn/ui não tem. **Link
+  com cara de botão** é `<Button asChild><Link to="...">...</Link></Button>`: o `asChild` passa o visual
+  para o filho, e o `LinkButton` próprio saiu. Diferente do `Button` antigo, o do shadcn/ui **não** põe
+  `type="button"` sozinho: dentro de um formulário, declare o `type` de todo botão.
 
 ### State
 
@@ -342,8 +345,8 @@ Decidido em 09/11, com o formulário de projeto:
 - **Um componente de formulário e um invólucro por ação.** O `ProjectForm` só cuida dos campos e recebe
   por props o que muda: o título, os valores iniciais, o texto do botão, o `onSubmit` e o `cancelTo`. O
   `ProjectCreate` e o `ProjectEdit` guardam a busca, a mutação e os avisos.
-- **React Hook Form + Zod** (decidido em 03/12, bloco 2 da disciplina Full Stack, ADR-017; o login ainda
-  usa o `useForm` do `shared` até a tela dele ser refeita): o schema do Zod fica em
+- **React Hook Form + Zod** (decidido em 03/12, bloco 2 da disciplina Full Stack, ADR-017; o login também,
+  desde 07/12): o schema do Zod fica em
   `modules/<módulo>/schema.ts`, com as regras e as mensagens da API, e o `ProjectForm` o recebe por prop e
   o entrega ao `useForm({ resolver: zodResolver(schema), defaultValues })`. Os campos usam o
   `register("<campo>")`, sem `value` nem state: o React Hook Form lê o valor pelo `ref`.
@@ -359,14 +362,12 @@ Decidido em 09/11, com o formulário de projeto:
 - **O formulário lê os valores iniciais só ao montar** (o `defaultValues` é lido só na primeira
   renderização). Por isso, depois de salvar, o `onSuccess` põe a resposta da API no cache com o
   `setQueryData` antes de navegar: uma nova edição monta com o dado novo, e não com o antigo.
-- **Formulário não controlado** (decidido em 12/11, com o login), quando o valor só importa no envio: os
-  campos não têm `value` nem state, e o `handleSubmit` lê os valores pelo `FormData`, pelo `name` de
-  cada campo, montando o `<Coisa>Values` antes de validar. Só os erros ficam em state. O valor inicial,
-  se houver, vai no `defaultValue`.
+- **Os campos não são controlados:** com o React Hook Form, eles não têm `value` nem state; só os erros
+  ficam no `formState`. O `useForm` próprio e o `FormData` do login saíram em 07/12.
 - **O `<form>` tem `noValidate`** quando a validação é nossa, para os balões do navegador (de
   `type="email"`, `min` ou `required`) não aparecerem antes das mensagens do formulário.
-- **As classes dos campos vêm do `shared`** (`FIELD_LABEL_CLASSES`, `fieldClasses` e
-  `FIELD_ERROR_CLASSES`), para todo formulário ter o mesmo visual.
+- **Os campos vêm do shadcn/ui** (`Label`, `Input`, `Textarea`), com o `aria-invalid` ligado ao erro (o
+  componente pinta a borda) e a mensagem num `<p className="text-sm text-destructive">` logo abaixo.
 
 ### TypeScript
 
@@ -386,8 +387,8 @@ Decidido em 09/11, com o formulário de projeto:
   Tailwind, o `tw-animate-css` e o `shadcn/tailwind.css`, e traz uma **cópia** do `tokens.css` do branding
   (`docs/branding/` do guarda-chuva): para mudar uma cor, muda no branding e copia de novo.
 - **Só as cores semânticas do branding** (`bg-primary`, `text-muted-foreground`, `text-method-get`...),
-  nunca uma cor do Tailwind (`bg-red-50`) nem um valor solto (`bg-[#e3b400]`). As telas antigas ainda têm
-  cores do Tailwind; elas saem quando a tela é refeita (bloco 2).
+  nunca uma cor do Tailwind (`bg-red-50`) nem um valor solto (`bg-[#e3b400]`). Desde 07/12, nenhuma tela usa
+  cor fixa.
 - **shadcn/ui** (decidido em 30/11, ADR-017): o componente entra com `npx shadcn add <nome>`, que lê o
   `components.json` e grava em `shared/components/ui/`, com os ícones do Phosphor. Depois de gerado, o
   `rounded-md`, o `rounded-lg` e o `rounded-xl` dele viram `rounded-xs`, o raio único do branding. O código
@@ -396,10 +397,11 @@ Decidido em 09/11, com o formulário de projeto:
   no `main.tsx`: o próprio build as serve, sem pedir nada a terceiros.
 - **A ordem das classes fica com o Prettier**, pelo plugin do Tailwind.
 - **Ícones sempre do Phosphor Icons** (`@phosphor-icons/react`, decidido em 12/11), importados pelo nome
-  do componente, nunca SVG escrito à mão. Nos botões, `size={16}` antes do texto (o `Button` já alinha os
-  dois); o `weight="bold"` só nos botões principais. Todo ícone que acompanha um texto leva
+  do componente, nunca SVG escrito à mão. Nos botões, o ícone vem antes do texto, sem `size`: o `Button` do
+  shadcn/ui já dá o tamanho e o espaço; o `weight="bold"` só nos botões principais. Todo ícone que acompanha um texto leva
   `aria-hidden="true"`, porque é decoração e o leitor de tela já lê o texto.
-- **Funcional antes de bonito:** o Tailwind organiza a tela, sem investimento em design por enquanto.
+- **O visual segue o mockup** (`entrega/mockup/` da disciplina Full Stack) e o branding: celular primeiro
+  (360 px, sem rolagem horizontal) e o desktop a partir do `md`.
 
 ---
 
@@ -409,8 +411,7 @@ Decidido em 09/11, com o formulário de projeto:
 
 - **O front valida o que der antes de chamar a API:** o formulário, antes de enviar, e o parâmetro da
   URL, antes da requisição. A validação de um formulário é o schema do Zod em
-  `modules/<módulo>/schema.ts` (o login ainda usa a função `validateLogin`, até a tela dele ser
-  refeita). As regras seguem as da API, como os limites de tamanho. Um `id` fora do formato UUID vira "projeto não encontrado" sem passar pela
+  `modules/<módulo>/schema.ts`. As regras seguem as da API, como os limites de tamanho. Um `id` fora do formato UUID vira "projeto não encontrado" sem passar pela
   API. A resposta é imediata, e a requisição inútil nem sai.
 - **O back-end continua validando tudo**, inclusive o que o front já barra, porque qualquer pessoa
   chama a API direto, pelo curl ou pelo Postman.

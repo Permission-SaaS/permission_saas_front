@@ -3,15 +3,20 @@
 [![CI](https://github.com/Permission-SaaS/permission_saas_front/actions/workflows/push-ci.yml/badge.svg)](https://github.com/Permission-SaaS/permission_saas_front/actions/workflows/push-ci.yml)
 
 Front-end do **Permission SaaS**, em React com TypeScript. O Vite é a ferramenta de build e o
-Tailwind CSS cuida dos estilos, com os ícones do Phosphor Icons. A decisão e a troca do Create React App pelo Vite estão no ADR-016, no
+Tailwind CSS cuida dos estilos; os componentes são do shadcn/ui, com as cores e as fontes do branding, e
+os ícones do Phosphor Icons. Os formulários usam React Hook Form + Zod, as chamadas à API passam pelo
+Axios, e os avisos na tela, pelo Sonner. As decisões estão no ADR-016 (Vite no lugar do Create React App)
+e no ADR-017 (as bibliotecas), no
 [`docs/ARCHITECTURE.md`](https://github.com/Permission-SaaS/permission_saas/blob/main/docs/ARCHITECTURE.md)
-do guarda-chuva. Tem o login simulado, com a sessão no Redux e as telas protegidas por uma rota
-privada, o CRUD de projetos (a lista com busca, o detalhe com exclusão e o formulário de criação e
-edição), a navegação, uma tela de erro para falhas de render, os avisos na tela (toasts) e o cliente
-HTTP que conversa com a API.
+do guarda-chuva.
+
+Tem o login simulado, com a sessão no Redux e as telas protegidas por uma rota privada, e o CRUD de
+projetos: a lista com busca, o detalhe com os cargos e as rotas, criar e editar num painel lateral (de
+baixo no celular) e a exclusão em dois passos. As telas são desenhadas primeiro para o celular (360 px).
 
 Foi construído na disciplina "Desenvolvimento de aplicações interativas com React" da
-pós-graduação. O relatório da entrega, com os prints e os testes no Chrome, no Firefox e no Edge,
+pós-graduação e refeito com essas bibliotecas na disciplina "Desenvolvimento Full Stack com React e
+Spring Boot". O relatório da entrega, com os prints e os testes no Chrome, no Firefox e no Edge,
 está no
 [`ENTREGA.md`](https://github.com/Permission-SaaS/permission_saas/blob/main/docs/desenvolvimento_de_aplicacoes_interativas_com_react/ENTREGA.md)
 do guarda-chuva.
