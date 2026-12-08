@@ -22,6 +22,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
 import { deleteProject } from "../api/projectApi";
+import { removeProjectFromLists } from "../api/projectCache";
 import { projectKeys } from "../api/projectKeys";
 import { useProjectQuery } from "../api/useProjectQuery";
 import { describeUsage } from "../utils/describeUsage";
@@ -55,10 +56,11 @@ export function ProjectDetail({ id }: Props) {
   } = useProjectQuery(id);
 
   const { mutate: deleteProjectDetail, isPending: isDeleting } = useMutation({
-    mutationFn: (id: string) => deleteProject(id),
+    mutationFn: () => deleteProject(id),
     onSuccess: () => {
       navigate("/projects");
 
+      removeProjectFromLists(queryClient, id);
       queryClient.invalidateQueries({ queryKey: projectKeys.all });
 
       toast.success("Projeto excluído.");
@@ -67,16 +69,14 @@ export function ProjectDetail({ id }: Props) {
       if (error.status === HttpStatus.NOT_FOUND) {
         navigate("/projects");
 
+        removeProjectFromLists(queryClient, id);
         queryClient.invalidateQueries({ queryKey: projectKeys.all });
 
         toast.error("Não foi possível excluir o projeto.", {
           description: "O projeto não foi encontrado.",
-          duration: Infinity,
         });
       } else {
-        toast.error("Não foi possível excluir o projeto. Tente de novo.", {
-          duration: Infinity,
-        });
+        toast.error("Não foi possível excluir o projeto. Tente de novo.");
       }
     },
     onSettled: () => {
@@ -270,7 +270,7 @@ export function ProjectDetail({ id }: Props) {
         project={project}
         open={isDeleteDialogOpen}
         onOpenChange={setIsDeleteDialogOpen}
-        onConfirm={() => deleteProjectDetail(project.id)}
+        onConfirm={() => deleteProjectDetail()}
         isDeleting={isDeleting}
       />
     </>

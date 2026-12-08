@@ -8,6 +8,17 @@ import {
   type ProjectFormValues,
 } from "../schema";
 
+// O limite de cargos é um inteiro de pelo menos 1: o campo não aceita sinal, expoente nem casa decimal.
+const BLOCKED_NUMBER_KEYS = new Set(["-", "+", "e", "E", ".", ","]);
+
+const handleMaxRolesKeyDown = (
+  event: React.KeyboardEvent<HTMLInputElement>,
+) => {
+  if (BLOCKED_NUMBER_KEYS.has(event.key)) {
+    event.preventDefault();
+  }
+};
+
 interface Props {
   initialValues: ProjectFormInput;
   schema: typeof projectSchema;
@@ -102,6 +113,9 @@ export function ProjectForm({
             id="projectMaxRoles"
             type="number"
             inputMode="numeric"
+            min={1}
+            step={1}
+            onKeyDown={handleMaxRolesKeyDown}
             aria-invalid={!!errors.maxRoles}
             {...register("maxRoles")}
           />

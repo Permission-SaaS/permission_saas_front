@@ -6,16 +6,19 @@ import {
   XCircleIcon,
 } from "@phosphor-icons/react";
 import { Toaster as Sonner, type ToasterProps } from "sonner";
+import { useMediaQuery } from "../../hooks/useMediaQuery";
 
 // O tema claro é o padrão do branding; o escuro fica fora do escopo por enquanto.
 const Toaster = ({ ...props }: ToasterProps) => {
+  const isDesktop = useMediaQuery("(min-width: 48rem)");
+
   return (
     <Sonner
       theme="light"
-      // Como no mockup: no rodapé, com o X para fechar; no celular, acima da barra de navegação.
-      position="bottom-center"
-      closeButton
-      mobileOffset={{ bottom: 96 }}
+      // Decidido em 07/12: embaixo à direita no desktop; no topo no celular, onde o teclado aberto esconderia
+      // um aviso embaixo. Sem o X: o aviso some sozinho, arrastando para o lado ou com um toque.
+      position={isDesktop ? "bottom-right" : "top-center"}
+      duration={6000}
       className="toaster group"
       icons={{
         success: <CheckCircleIcon className="size-4" />,

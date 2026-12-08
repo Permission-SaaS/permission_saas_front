@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
 import { updateProject } from "../api/projectApi";
+import { replaceProjectInLists } from "../api/projectCache";
 import { projectKeys } from "../api/projectKeys";
 import { useProjectQuery } from "../api/useProjectQuery";
 import {
@@ -43,6 +44,7 @@ export function ProjectEdit({ id, onCancel }: Props) {
     mutationFn: (values: ProjectFormValues) => updateProject(id, values),
     onSuccess: (updatedProject: Project) => {
       queryClient.setQueryData(projectKeys.detail(id), updatedProject);
+      replaceProjectInLists(queryClient, updatedProject);
 
       navigate(`/projects/${id}`);
 
@@ -59,7 +61,6 @@ export function ProjectEdit({ id, onCancel }: Props) {
 
           toast.error("Não foi possível salvar o projeto.", {
             description: "O projeto não foi encontrado.",
-            duration: Infinity,
           });
           break;
 
@@ -67,14 +68,11 @@ export function ProjectEdit({ id, onCancel }: Props) {
           toast.error("Não foi possível salvar o projeto.", {
             description:
               "O máximo de cargos é menor que os cargos que o projeto já tem. Informe um valor maior.",
-            duration: Infinity,
           });
           break;
 
         default:
-          toast.error("Não foi possível salvar o projeto. Tente de novo.", {
-            duration: Infinity,
-          });
+          toast.error("Não foi possível salvar o projeto. Tente de novo.");
       }
     },
   });

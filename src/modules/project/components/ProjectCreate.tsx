@@ -45,9 +45,7 @@ export function ProjectCreate({ onCancel }: Props) {
       toast.success("Projeto criado.");
     },
     onError: () => {
-      toast.error("Não foi possível criar o projeto. Tente de novo.", {
-        duration: Infinity,
-      });
+      toast.error("Não foi possível criar o projeto. Tente de novo.");
     },
   });
 

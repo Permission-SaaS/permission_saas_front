@@ -6,21 +6,25 @@ const DESCRIPTION_MAX_LENGTH = 500;
 
 const MIN_ROLES = 1;
 
-// As mesmas regras da API (CreateProjectRequest e UpdateProjectRequest), com as mensagens na voz da marca.
+// As mesmas regras da API (CreateProjectRequest e UpdateProjectRequest), com as mensagens na voz da marca. A
+// mensagem de tamanho diz quantos caracteres a pessoa digitou (o issue.input já vem sem os espaços das pontas).
 export const projectSchema = z.object({
   name: z
     .string()
     .trim()
     .min(1, "Informe o nome do projeto.")
-    .max(NAME_MAX_LENGTH, `O nome pode ter até ${NAME_MAX_LENGTH} caracteres.`),
+    .max(NAME_MAX_LENGTH, {
+      error: (issue) =>
+        `O nome pode ter até ${NAME_MAX_LENGTH} caracteres. Você digitou ${String(issue.input).length}.`,
+    }),
   // A descrição vazia vira undefined: a request não manda o campo.
   description: z
     .string()
     .trim()
-    .max(
-      DESCRIPTION_MAX_LENGTH,
-      `A descrição pode ter até ${DESCRIPTION_MAX_LENGTH} caracteres.`,
-    )
+    .max(DESCRIPTION_MAX_LENGTH, {
+      error: (issue) =>
+        `A descrição pode ter até ${DESCRIPTION_MAX_LENGTH} caracteres. Você digitou ${String(issue.input).length}.`,
+    })
     .transform((description) => (description === "" ? undefined : description)),
   // O campo entrega texto. O vazio é conferido antes da conversão: o z.coerce.number() sozinho
   // transformaria "" em 0 e mostraria a mensagem do mínimo no lugar de "Informe...".
