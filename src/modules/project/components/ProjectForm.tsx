@@ -50,7 +50,9 @@ export function ProjectForm({
       onSubmit={handleSubmit(onSubmit)}
       noValidate
     >
-      <div className="flex-1 space-y-5 overflow-y-auto">
+      {/* O -mx-1 px-1 (e o py-1) dá folga para o anel de foco dos campos: um bloco com rolagem corta o que
+          passa das bordas dele, e o anel fica 3 px para fora. */}
+      <div className="-mx-1 flex-1 space-y-5 overflow-y-auto px-1 py-1">
         {hasErrors && (
           <div
             className="flex gap-3 rounded-xs bg-destructive-subtle p-4"
