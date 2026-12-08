@@ -72,7 +72,6 @@ export function ProjectForm({
           id="projectMaxRoles"
           type="number"
           inputMode="numeric"
-          className="max-w-40"
           aria-invalid={!!errors.maxRoles}
           {...register("maxRoles")}
         />
