@@ -123,10 +123,10 @@ export function ProjectDeleteDialog({
         {step === "warning" ? (
           <>
             <DialogHeader>
-              <DialogTitle className="text-xl">
+              <DialogTitle className="text-xl wrap-anywhere">
                 Excluir o projeto {project.name}?
               </DialogTitle>
-              <DialogDescription className="text-base">
+              <DialogDescription className="text-base wrap-anywhere">
                 {describeContents(project)}Isso não pode ser desfeito.
               </DialogDescription>
             </DialogHeader>
@@ -143,8 +143,10 @@ export function ProjectDeleteDialog({
         ) : (
           <form className="space-y-4" onSubmit={handleSubmit} noValidate>
             <DialogHeader>
-              <DialogTitle className="text-xl">Confirme a exclusão</DialogTitle>
-              <DialogDescription className="text-base">
+              <DialogTitle className="text-xl wrap-anywhere">
+                Confirme a exclusão
+              </DialogTitle>
+              <DialogDescription className="text-base wrap-anywhere">
                 Para excluir, digite o nome do projeto:{" "}
                 <strong className="text-foreground">{project.name}</strong>
               </DialogDescription>

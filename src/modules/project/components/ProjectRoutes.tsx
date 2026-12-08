@@ -27,7 +27,9 @@ export function ProjectRoutes({ routes }: Props) {
             <HttpMethodBadge method={route.httpMethod} />
             <div className="min-w-0">
               <p className="font-mono text-lg break-all">{route.path}</p>
-              <p className="text-muted-foreground">{route.name}</p>
+              <p className="wrap-anywhere text-muted-foreground">
+                {route.name}
+              </p>
             </div>
           </div>
         ))}

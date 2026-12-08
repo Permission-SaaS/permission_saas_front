@@ -55,7 +55,11 @@ export function ResponsiveSheet({
         >
           <SheetHeader className="border-b">
             <SheetTitle className="text-xl">{title}</SheetTitle>
-            {description && <SheetDescription>{description}</SheetDescription>}
+            {description && (
+              <SheetDescription className="wrap-anywhere">
+                {description}
+              </SheetDescription>
+            )}
           </SheetHeader>
           <div className="flex min-h-0 flex-1 flex-col px-4 pt-4 pb-4">
             {children}
@@ -70,7 +74,11 @@ export function ResponsiveSheet({
       <DrawerContent>
         <DrawerHeader className="relative pr-14 group-data-[vaul-drawer-direction=bottom]/drawer-content:text-left">
           <DrawerTitle className="text-xl">{title}</DrawerTitle>
-          {description && <DrawerDescription>{description}</DrawerDescription>}
+          {description && (
+            <DrawerDescription className="wrap-anywhere">
+              {description}
+            </DrawerDescription>
+          )}
           <DrawerClose asChild>
             <Button
               variant="ghost"

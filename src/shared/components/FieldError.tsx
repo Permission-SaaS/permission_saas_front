@@ -11,7 +11,7 @@ export function FieldError({ message }: Props) {
   }
 
   return (
-    <p className="flex gap-1.5 text-sm text-destructive">
+    <p className="flex gap-1.5 text-sm wrap-anywhere text-destructive">
       <XCircleIcon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
       {message}
     </p>

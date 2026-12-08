@@ -13,16 +13,18 @@ export function ProjectCard({ project }: Props) {
   return (
     <Link
       to={`/projects/${project.id}`}
-      className="block rounded-xs focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+      className="block min-w-0 rounded-xs focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
     >
       <Card className="h-full transition-colors hover:border-primary">
         <CardContent className="space-y-2">
           <div className="flex items-start justify-between gap-2">
-            <h2 className="truncate text-lg font-semibold">{project.name}</h2>
+            <h2 className="min-w-0 truncate text-lg font-semibold">
+              {project.name}
+            </h2>
             <ProjectStatusBadge active={project.active} />
           </div>
           {project.description && (
-            <p className="line-clamp-2 text-muted-foreground">
+            <p className="line-clamp-2 wrap-anywhere text-muted-foreground">
               {project.description}
             </p>
           )}

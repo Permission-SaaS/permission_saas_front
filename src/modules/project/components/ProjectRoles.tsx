@@ -39,7 +39,9 @@ export function ProjectRoles({ roles, maxRoles }: Props) {
                   )}
                 </p>
                 {role.description && (
-                  <p className="text-muted-foreground">{role.description}</p>
+                  <p className="wrap-anywhere text-muted-foreground">
+                    {role.description}
+                  </p>
                 )}
               </div>
               <p className="shrink-0 text-sm text-muted-foreground">

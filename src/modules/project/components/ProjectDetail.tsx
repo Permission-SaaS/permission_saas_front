@@ -130,18 +130,21 @@ export function ProjectDetail({ id }: Props) {
       </header>
 
       <div className="mx-auto max-w-6xl space-y-5 p-4 md:p-6">
-        <nav className="text-sm max-md:hidden" aria-label="Caminho">
+        <nav
+          className="flex min-w-0 items-center text-sm max-md:hidden"
+          aria-label="Caminho"
+        >
           <Link to="/projects" className="text-link underline">
             Projetos
           </Link>
           <span className="px-2 text-muted-foreground">/</span>
-          <span>{project.name}</span>
+          <span className="truncate">{project.name}</span>
         </nav>
 
         <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div className="min-w-0 space-y-2">
             <div className="flex items-center gap-3 max-md:hidden">
-              <h1 className="truncate text-3xl font-semibold">
+              <h1 className="min-w-0 truncate text-3xl font-semibold">
                 {project.name}
               </h1>
               <ProjectStatusBadge active={project.active} />
@@ -150,7 +153,8 @@ export function ProjectDetail({ id }: Props) {
               <ProjectStatusBadge active={project.active} />
               <span className="text-sm text-muted-foreground">{usage}</span>
             </div>
-            <p className="text-muted-foreground max-md:hidden">
+            {/* Um resumo: no máximo duas linhas; o texto inteiro está na aba Geral. */}
+            <p className="line-clamp-2 wrap-anywhere text-muted-foreground max-md:hidden">
               {project.description ? `${project.description} · ` : ""}
               {usage}
             </p>
@@ -193,10 +197,12 @@ export function ProjectDetail({ id }: Props) {
           <TabsContent value="general" className="space-y-4">
             <Card>
               <CardContent>
-                <dl className="grid gap-4 md:grid-cols-4">
-                  <div>
+                {/* A descrição ocupa 2 das 5 colunas. O min-w-0 deixa a coluna encolher, e o wrap-anywhere quebra
+                    uma palavra longa sem espaço. */}
+                <dl className="grid gap-4 md:grid-cols-5 [&>div]:min-w-0">
+                  <div className="md:col-span-2">
                     <dt className="text-sm text-muted-foreground">Descrição</dt>
-                    <dd className="text-lg">
+                    <dd className="text-lg wrap-anywhere">
                       {project.description ?? "Sem descrição."}
                     </dd>
                   </div>
