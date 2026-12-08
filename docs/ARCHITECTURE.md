@@ -332,12 +332,17 @@ com o Axios:
   função por endpoint, sempre pelo `apiClient`, e um `<módulo>Keys.ts`, com as chaves de cache do React
   Query. A `queryFn` sempre repassa o `signal` que o React Query entrega, para a busca ser cancelada
   quando ninguém mais precisa dela.
+- **Depois de excluir ou salvar, o projeto é corrigido em todas as listas do cache** (decidido em 07/12),
+  pelo `removeProjectFromLists` e pelo `replaceProjectInLists` (`api/projectCache.ts`). O React Query
+  guarda uma lista por combinação de filtros, e invalidar só busca de novo a que está na tela: a lista do
+  "Só ativos", fora da tela, mostraria por um instante o projeto já excluído quando a pessoa marcasse o
+  filtro.
 - **Erro de leitura aparece na própria tela** (decidido em 01/11), com o texto escolhido pelo `kind`, no
   `LoadError` (a caixa vermelho-clara com o "Tentar de novo", que chama o `refetch` da consulta). O
   aviso na tela (toast) é para as ações, no `onError` e no `onSuccess` do `useMutation`, que rodam uma
-  vez por ação. Os avisos vêm do Sonner (decidido em 02/12): `toast.success("Projeto criado.")` e `toast.error(...)`, com o título curto na voz da marca e o detalhe, quando houver, no `description`; o `<Toaster />` aparece uma vez só, nos providers, com o tema claro, no rodapé (no celular, acima da
-  barra de baixo) e com o X para fechar. **O aviso de erro fica até a pessoa fechar**
-  (`duration: Infinity`); o de sucesso some sozinho. Nunca chame o `toast` no corpo do componente: o corpo roda a cada render, duas vezes em
+  vez por ação. Os avisos vêm do Sonner (decidido em 02/12): `toast.success("Projeto criado.")` e `toast.error(...)`, com o título curto na voz da marca e o detalhe, quando houver, no `description`; o `<Toaster />` aparece uma vez só, nos providers, com o tema claro. **Posição (decidida em
+  07/12):** embaixo à direita no desktop e no topo no celular, onde o teclado aberto esconderia um aviso
+  embaixo. Sem o X: todo aviso some sozinho em 6 s, arrastando para o lado ou com um toque. Nunca chame o `toast` no corpo do componente: o corpo roda a cada render, duas vezes em
   dev por causa do `StrictMode`, e cada render geraria outro aviso.
 - **A chave da query e a chamada recebem o mesmo objeto de filtros** (decidido em 03/11), montado uma
   vez no corpo do componente, para a chave do cache nunca divergir do que foi buscado. Um objeto novo a
@@ -376,6 +381,9 @@ Decidido em 09/11, com o formulário de projeto:
   `setQueryData` antes de navegar: uma nova edição monta com o dado novo, e não com o antigo.
 - **Os campos não são controlados:** com o React Hook Form, eles não têm `value` nem state; só os erros
   ficam no `formState`. O `useForm` próprio e o `FormData` do login saíram em 07/12.
+- **O campo segue a regra do schema** (decidido em 07/12): um número inteiro positivo, como o limite de
+  cargos, tem `min`, `step` e barra na digitação o sinal, o expoente e a casa decimal; a mensagem de
+  tamanho diz quantos caracteres a pessoa digitou ("Você digitou 130."), com o `error` em função no Zod.
 - **O `<form>` tem `noValidate`** quando a validação é nossa, para os balões do navegador (de
   `type="email"`, `min` ou `required`) não aparecerem antes das mensagens do formulário.
 - **Os campos vêm do shadcn/ui** (`Label`, `Input`, `Textarea`), com o `aria-invalid` ligado ao erro (o
