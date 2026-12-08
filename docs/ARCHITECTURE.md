@@ -413,6 +413,11 @@ Decidido em 09/11, com o formulário de projeto:
   pacote. Nunca SVG escrito à mão. Nos botões, o ícone vem antes do texto, sem `size`: o `Button` do
   shadcn/ui já dá o tamanho e o espaço; o `weight="bold"` só nos botões principais. Todo ícone que acompanha um texto leva
   `aria-hidden="true"`, porque é decoração e o leitor de tela já lê o texto.
+- **Texto que a pessoa digita nunca empurra a tela** (decidido em 07/12): uma palavra longa sem espaço não
+  tem onde quebrar e alarga a página. O nome numa linha só leva `truncate` (com `min-w-0` no item flex ou
+  grid, para ele poder encolher); um resumo leva `line-clamp-2`; o texto inteiro leva `wrap-anywhere`, que
+  quebra a palavra quando ela não cabe. Os três juntos com `wrap-anywhere` quando o texto pode vir sem
+  espaço, como no card da lista.
 - **O visual segue o mockup** (`entrega/mockup/` da disciplina Full Stack) e o branding: celular primeiro
   (360 px, sem rolagem horizontal) e o desktop a partir do `md`.
 
