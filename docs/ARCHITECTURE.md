@@ -30,7 +30,7 @@ src/
 ├── modules/
 │   ├── identity/           # login simulado e sessão   ↔ módulo identity
 │   │   ├── index.ts        # PrivateRoute, AccountPage, LoginPage, authSlice, loggedOut, selectCurrentUser
-│   │   ├── components/     # LoginForm (React Hook Form + Zod) e PrivateRoute (o porteiro das telas do app)
+│   │   ├── components/     # LoginForm (React Hook Form + Zod), PrivateRoute (o porteiro das telas do app), UserAvatar (as iniciais), AccountMenu (o menu da conta no desktop) e LogoutDialog (a confirmação de sair)
 │   │   ├── pages/          # LoginPage (o formulário, ou o redirecionamento de quem já entrou) e AccountPage (nome, e-mail e Sair)
 │   │   ├── store/
 │   │   │   └── authSlice.ts    # a sessão: o user ou null, os eventos loggedIn e loggedOut, os selectors
@@ -40,10 +40,13 @@ src/
 │       ├── index.ts
 │       ├── api/
 │       │   ├── projectApi.ts   # as chamadas HTTP do módulo, pelo apiClient
-│       │   └── projectKeys.ts  # as chaves de cache do React Query
-│       ├── components/     # ProjectList, ProjectCard (o card inteiro é link), ProjectUsage, ProjectStatusBadge, HttpMethodBadge, ProjectDetail (busca, mostra, abas e exclui), ProjectDeleteDialog (a exclusão em dois passos), ProjectRoles e ProjectRoutes (só leitura), ProjectNotFound, LoadError, ProjectForm (os campos), ProjectCreate e ProjectEdit (a busca, a mutação e os avisos)
+│       │   ├── projectKeys.ts  # as chaves de cache do React Query
+│       │   └── useProjectQuery.ts  # a consulta de um projeto, a mesma no detalhe, na edição e no título do sheet
+│       ├── components/     # ProjectList, ProjectListSkeleton (os cards fantasma), ProjectCard (o card inteiro é link), ProjectStatusBadge, HttpMethodBadge, ProjectDetail (busca, mostra, abas e exclui), ProjectDeleteDialog (a exclusão em dois passos), ProjectRoles e ProjectRoutes (só leitura), ProjectNotFound, LoadError (o erro de leitura com o Tentar de novo), ProjectForm (os campos), ProjectCreate e ProjectEdit (a busca, a mutação e os avisos)
 │       ├── pages/          # ProjectListPage e ProjectDetailPage e, como rotas filhas, ProjectCreatePage e ProjectEditPage (o sheet)
 │       ├── schema.ts       # as regras do formulário de projeto (Zod) e os tipos dos valores, que saem dele
+│       ├── utils/
+│       │   └── describeUsage.ts    # o "4/5 cargos · 8 rotas" do card e do detalhe
 │       └── types.ts        # os tipos dos DTOs da API
 └── shared/                 # genérico, sem regra de negócio
     ├── index.ts            # barrel: só o que é público (os componentes do shadcn/ui que as telas usam, ResponsiveSheet, ErrorBoundary, apiClient, HttpError, HttpStatus, Toaster, useDebounce, describeError, formatDateTime, isUuid)
@@ -56,6 +59,8 @@ src/
     │   ├── ErrorBoundary/  # componente com arquivo satélite vira pasta
     │   │   ├── ErrorBoundary.tsx
     │   │   └── ErrorBoundaryFallback.tsx   # interno: fora do barrel
+    │   ├── EmptyState.tsx  # a tela "sem conteúdo": o ícone num quadrado, o título, o texto e as ações
+    │   ├── FieldError.tsx  # a mensagem de erro de um campo, com o ícone
     │   └── ResponsiveSheet/
     │       └── ResponsiveSheet.tsx     # o painel do formulário curto: Drawer no celular, Sheet a partir do md
     ├── hooks/
@@ -240,7 +245,8 @@ fica em português.
   `open` e `onOpenChange`; o Radix por baixo traz o Esc, o foco preso e o fundo escurecido. A exclusão é
   em dois passos (`ProjectDeleteDialog`, decidido em 17/11): o aviso do que é excluído e, depois, digitar o
   nome; o erro só aparece quando o texto deixa de bater com o começo do nome, e o botão só liga com o nome
-  exato. No celular, o diálogo encosta embaixo.
+  exato. **No celular, todo diálogo encosta embaixo**, como no mockup: a posição fica no próprio
+  `DialogContent` do `shared`. Sair da conta também pede confirmação (`LogoutDialog`).
 
 - **Formulário curto abre num `ResponsiveSheet`** (decidido em 18/11): de baixo no celular (o `Drawer`,
   que fecha arrastando pela alça) e pela direita, com 480 px, a partir do `md` (o `Sheet`). Quem abre e
@@ -248,7 +254,10 @@ fica em português.
 
 - **Botão sempre pelo `Button` do `shared`** (o do shadcn/ui, desde 07/12), com a variante (`default`,
   `outline`, `ghost`...) e o tamanho por prop. O `className` fica para largura e posição; a cor vem da
-  variante, e a exceção é o vermelho cheio da exclusão, que o `destructive` do shadcn/ui não tem. **Link
+  variante. Duas variantes são do projeto, acrescentadas ao `button.tsx` gerado: `danger` (o vermelho
+  cheio que confirma uma ação sem volta, cinza quando desligado) e `danger-outline` (o contorno vermelho
+  que abre essa confirmação). **Alvo de toque do branding:** o tamanho `default` tem 44 px no celular e
+  40 px a partir do `md`, e o `Input` também; o shadcn/ui gera 32 px, e o ajuste está nos dois arquivos. **Link
   com cara de botão** é `<Button asChild><Link to="...">...</Link></Button>`: o `asChild` passa o visual
   para o filho, e o `LinkButton` próprio saiu. Diferente do `Button` antigo, o do shadcn/ui **não** põe
   `type="button"` sozinho: dentro de um formulário, declare o `type` de todo botão.
@@ -323,9 +332,12 @@ com o Axios:
   função por endpoint, sempre pelo `apiClient`, e um `<módulo>Keys.ts`, com as chaves de cache do React
   Query. A `queryFn` sempre repassa o `signal` que o React Query entrega, para a busca ser cancelada
   quando ninguém mais precisa dela.
-- **Erro de leitura aparece na própria tela** (decidido em 01/11), com o texto escolhido pelo `kind`. O
+- **Erro de leitura aparece na própria tela** (decidido em 01/11), com o texto escolhido pelo `kind`, no
+  `LoadError` (a caixa vermelho-clara com o "Tentar de novo", que chama o `refetch` da consulta). O
   aviso na tela (toast) é para as ações, no `onError` e no `onSuccess` do `useMutation`, que rodam uma
-  vez por ação. Os avisos vêm do Sonner (decidido em 02/12): `toast.success("Projeto criado.")` e `toast.error(...)`, com o título curto na voz da marca e o detalhe, quando houver, no `description`; o `<Toaster />` aparece uma vez só, nos providers, com o tema claro. Nunca chame o `toast` no corpo do componente: o corpo roda a cada render, duas vezes em
+  vez por ação. Os avisos vêm do Sonner (decidido em 02/12): `toast.success("Projeto criado.")` e `toast.error(...)`, com o título curto na voz da marca e o detalhe, quando houver, no `description`; o `<Toaster />` aparece uma vez só, nos providers, com o tema claro, no rodapé (no celular, acima da
+  barra de baixo) e com o X para fechar. **O aviso de erro fica até a pessoa fechar**
+  (`duration: Infinity`); o de sucesso some sozinho. Nunca chame o `toast` no corpo do componente: o corpo roda a cada render, duas vezes em
   dev por causa do `StrictMode`, e cada render geraria outro aviso.
 - **A chave da query e a chamada recebem o mesmo objeto de filtros** (decidido em 03/11), montado uma
   vez no corpo do componente, para a chave do cache nunca divergir do que foi buscado. Um objeto novo a
@@ -397,7 +409,8 @@ Decidido em 09/11, com o formulário de projeto:
   no `main.tsx`: o próprio build as serve, sem pedir nada a terceiros.
 - **A ordem das classes fica com o Prettier**, pelo plugin do Tailwind.
 - **Ícones sempre do Phosphor Icons** (`@phosphor-icons/react`, decidido em 12/11), importados pelo nome
-  do componente, nunca SVG escrito à mão. Nos botões, o ícone vem antes do texto, sem `size`: o `Button` do
+  com o sufixo `Icon` (`TrashIcon`, `XCircleIcon`): os nomes sem sufixo estão obsoletos desde a 2.1 do
+  pacote. Nunca SVG escrito à mão. Nos botões, o ícone vem antes do texto, sem `size`: o `Button` do
   shadcn/ui já dá o tamanho e o espaço; o `weight="bold"` só nos botões principais. Todo ícone que acompanha um texto leva
   `aria-hidden="true"`, porque é decoração e o leitor de tela já lê o texto.
 - **O visual segue o mockup** (`entrega/mockup/` da disciplina Full Stack) e o branding: celular primeiro
