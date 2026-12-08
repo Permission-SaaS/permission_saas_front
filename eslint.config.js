@@ -19,4 +19,12 @@ export default defineConfig([
       globals: globals.browser,
     },
   },
+  {
+    // Os componentes do shadcn/ui exportam as variantes junto com o componente (buttonVariants...):
+    // é o código que a CLI gera, e mexer nele atrapalharia o próximo `shadcn add`.
+    files: ["src/shared/components/ui/**/*.tsx"],
+    rules: {
+      "react-refresh/only-export-components": "off",
+    },
+  },
 ]);
