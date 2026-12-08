@@ -12,6 +12,10 @@ const Toaster = ({ ...props }: ToasterProps) => {
   return (
     <Sonner
       theme="light"
+      // Como no mockup: no rodapé, com o X para fechar; no celular, acima da barra de navegação.
+      position="bottom-center"
+      closeButton
+      mobileOffset={{ bottom: 96 }}
       className="toaster group"
       icons={{
         success: <CheckCircleIcon className="size-4" />,
