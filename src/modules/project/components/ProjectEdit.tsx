@@ -1,9 +1,10 @@
 import { HttpStatus } from "@/shared";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
-import { getProject, updateProject } from "../api/projectApi";
+import { updateProject } from "../api/projectApi";
 import { projectKeys } from "../api/projectKeys";
+import { useProjectQuery } from "../api/useProjectQuery";
 import {
   editProjectSchema,
   type ProjectFormInput,
@@ -35,10 +36,8 @@ export function ProjectEdit({ id, onCancel }: Props) {
     isPending,
     isError,
     error,
-  } = useQuery({
-    queryKey: projectKeys.detail(id),
-    queryFn: ({ signal }) => getProject(id, signal),
-  });
+    refetch,
+  } = useProjectQuery(id);
 
   const { mutate: editProject, isPending: isEditing } = useMutation({
     mutationFn: (values: ProjectFormValues) => updateProject(id, values),
@@ -60,6 +59,7 @@ export function ProjectEdit({ id, onCancel }: Props) {
 
           toast.error("Não foi possível salvar o projeto.", {
             description: "O projeto não foi encontrado.",
+            duration: Infinity,
           });
           break;
 
@@ -67,11 +67,14 @@ export function ProjectEdit({ id, onCancel }: Props) {
           toast.error("Não foi possível salvar o projeto.", {
             description:
               "O máximo de cargos é menor que os cargos que o projeto já tem. Informe um valor maior.",
+            duration: Infinity,
           });
           break;
 
         default:
-          toast.error("Não foi possível salvar o projeto. Tente de novo.");
+          toast.error("Não foi possível salvar o projeto. Tente de novo.", {
+            duration: Infinity,
+          });
       }
     },
   });
@@ -86,14 +89,23 @@ export function ProjectEdit({ id, onCancel }: Props) {
     }
 
     return (
-      <LoadError title="Não foi possível carregar o projeto." error={error} />
+      <LoadError
+        title="Não foi possível carregar o projeto."
+        error={error}
+        onRetry={() => refetch()}
+      />
     );
   }
 
   return (
     <ProjectForm
       initialValues={toProjectFormInput(project)}
-      schema={editProjectSchema(Boolean(project.description))}
+      schema={editProjectSchema({
+        hadDescription: Boolean(project.description),
+        rolesInUse: project.roles.length,
+      })}
+      errorTitle="Não foi possível salvar o projeto."
+      maxRolesHint={`${project.roles.length} ${project.roles.length === 1 ? "cargo" : "cargos"} em uso.`}
       submitLabel={isEditing ? "Salvando..." : "Salvar"}
       isSubmitting={isEditing}
       onSubmit={editProject}

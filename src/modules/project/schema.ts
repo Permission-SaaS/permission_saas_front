@@ -43,14 +43,26 @@ export const projectSchema = z.object({
 export type ProjectFormInput = z.input<typeof projectSchema>;
 export type ProjectFormValues = z.output<typeof projectSchema>;
 
-// Na edição, a descrição que já existia não pode ser apagada: o PUT da API ignora o campo vazio e
-// manteria o texto antigo sem avisar. Como a regra depende do projeto carregado, o schema da edição
-// é montado a partir dele.
-export const editProjectSchema = (hadDescription: boolean) =>
-  projectSchema.refine(
-    (values) => !hadDescription || values.description !== undefined,
-    {
+interface EditContext {
+  hadDescription: boolean;
+  rolesInUse: number;
+}
+
+// Na edição, duas regras dependem do projeto carregado, por isso o schema é montado a partir dele:
+// - a descrição que já existia não pode ser apagada: o PUT da API ignora o campo vazio e manteria o texto
+//   antigo sem avisar;
+// - o limite não pode ficar abaixo dos cargos em uso. A API também recusa (409), mas aqui o erro aparece
+//   no próprio campo, antes de enviar (mockup 21).
+export const editProjectSchema = ({
+  hadDescription,
+  rolesInUse,
+}: EditContext) =>
+  projectSchema
+    .refine((values) => !hadDescription || values.description !== undefined, {
       error: "A descrição não pode ser apagada. Escreva um novo texto.",
       path: ["description"],
-    },
-  );
+    })
+    .refine((values) => values.maxRoles >= rolesInUse, {
+      error: `O projeto já tem ${rolesInUse} cargos. Informe ${rolesInUse} ou mais.`,
+      path: ["maxRoles"],
+    });

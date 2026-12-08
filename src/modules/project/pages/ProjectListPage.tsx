@@ -1,5 +1,16 @@
-import { Button, Checkbox, Input, Label, useDebounce } from "@/shared";
-import { MagnifyingGlass, Plus } from "@phosphor-icons/react";
+import {
+  Button,
+  Checkbox,
+  EmptyState,
+  Input,
+  Label,
+  useDebounce,
+} from "@/shared";
+import {
+  FolderIcon,
+  MagnifyingGlassIcon,
+  PlusIcon,
+} from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, Outlet } from "react-router";
@@ -7,6 +18,7 @@ import { listProjects } from "../api/projectApi";
 import { projectKeys } from "../api/projectKeys";
 import { LoadError } from "../components/LoadError";
 import { ProjectList } from "../components/ProjectList";
+import { ProjectListSkeleton } from "../components/ProjectListSkeleton";
 
 export function ProjectListPage() {
   const [nameFilter, setNameFilter] = useState("");
@@ -20,7 +32,10 @@ export function ProjectListPage() {
     onlyActive: onlyActive || undefined,
   };
 
-  const { isPending, isError, data, error } = useQuery({
+  // Sem busca e sem filtro, a lista vazia é "você ainda não tem projetos"; com eles, "nenhum encontrado".
+  const hasFilters = debouncedNameFilter !== "" || onlyActive;
+
+  const { isPending, isError, data, error, refetch } = useQuery({
     queryKey: projectKeys.list(filters),
     queryFn: ({ signal }) => listProjects(filters, signal),
   });
@@ -41,7 +56,7 @@ export function ProjectListPage() {
         <h1 className="text-3xl font-semibold">Projetos</h1>
         <Button asChild size="lg" className="max-md:hidden">
           <Link to="new">
-            <Plus weight="bold" aria-hidden="true" />
+            <PlusIcon weight="bold" aria-hidden="true" />
             Novo projeto
           </Link>
         </Button>
@@ -49,7 +64,7 @@ export function ProjectListPage() {
 
       <div className="flex flex-col gap-4 md:flex-row md:items-center">
         <div className="relative md:w-96">
-          <MagnifyingGlass
+          <MagnifyingGlassIcon
             className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-muted-foreground"
             aria-hidden="true"
           />
@@ -83,16 +98,33 @@ export function ProjectListPage() {
         </div>
       </div>
 
-      {isPending && <p className="text-muted-foreground">Carregando...</p>}
+      {isPending && <ProjectListSkeleton />}
 
       {isError && (
         <LoadError
           title="Não foi possível carregar os projetos."
           error={error}
+          onRetry={() => refetch()}
         />
       )}
 
-      {data && <ProjectList projects={data} />}
+      {data &&
+        (data.length === 0 && !hasFilters ? (
+          <EmptyState
+            icon={<FolderIcon aria-hidden="true" />}
+            title="Você ainda não tem projetos"
+            description="Um projeto reúne as rotas da sua API e os cargos que podem acessar cada uma."
+          >
+            <Button asChild>
+              <Link to="new">
+                <PlusIcon aria-hidden="true" />
+                Criar projeto
+              </Link>
+            </Button>
+          </EmptyState>
+        ) : (
+          <ProjectList projects={data} />
+        ))}
 
       {/* /projects/new abre o sheet de criar por cima da lista. */}
       <Outlet />

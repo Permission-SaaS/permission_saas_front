@@ -5,10 +5,11 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
+  FieldError,
   Input,
   Label,
 } from "@/shared";
-import { Trash, XCircle } from "@phosphor-icons/react";
+import { TrashIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import type { Project } from "../types";
 
@@ -22,17 +23,17 @@ interface Props {
 
 type Step = "warning" | "confirmName";
 
-// No celular, o diálogo encosta embaixo, como no mockup; a partir do sm, fica no centro.
-const BOTTOM_ON_PHONE =
-  "max-sm:top-auto max-sm:bottom-0 max-sm:left-0 max-sm:max-w-full max-sm:translate-x-0 max-sm:translate-y-0";
+// No celular, os botões empilham, com o de excluir em cima; a partir do sm, ficam lado a lado à direita,
+// com o Cancelar à esquerda (mockups 17 e 34).
+const ACTIONS = "flex flex-col gap-2 sm:flex-row-reverse";
 
-const DANGER_BUTTON =
-  "w-full bg-destructive text-destructive-foreground hover:bg-destructive/90";
+// Cada parte com artigo, como no mockup: "Os 4 cargos", "a rota", "as 18 concessões".
+const countOf = (count: number, singular: string, plural: string) =>
+  count === 1 ? singular : plural.replace("#", String(count));
 
-const plural = (count: number, singular: string, pluralForm: string) =>
-  `${count} ${count === 1 ? singular : pluralForm}`;
-
-// "Também são excluídos: 4 cargos, 8 rotas e 18 concessões." Some quando o projeto está vazio.
+// "Os 4 cargos, as 8 rotas e as 18 concessões dele também são excluídos." Some quando o projeto está
+// vazio. O particípio concorda com o que é excluído: "excluídos" se há cargo (masculino), "excluídas" se
+// só há rotas e concessões; no singular, "excluído" ou "excluída".
 const describeContents = (project: Project) => {
   const grants = project.roles.reduce(
     (total, role) =>
@@ -41,21 +42,39 @@ const describeContents = (project: Project) => {
   );
 
   const parts = [
-    project.roles.length > 0 && plural(project.roles.length, "cargo", "cargos"),
-    project.routes.length > 0 && plural(project.routes.length, "rota", "rotas"),
-    grants > 0 && plural(grants, "concessão", "concessões"),
-  ].filter((part): part is string => Boolean(part));
+    project.roles.length > 0 && {
+      text: countOf(project.roles.length, "o cargo", "os # cargos"),
+      masculine: true,
+      count: project.roles.length,
+    },
+    project.routes.length > 0 && {
+      text: countOf(project.routes.length, "a rota", "as # rotas"),
+      masculine: false,
+      count: project.routes.length,
+    },
+    grants > 0 && {
+      text: countOf(grants, "a concessão", "as # concessões"),
+      masculine: false,
+      count: grants,
+    },
+  ].filter((part) => part !== false);
 
   if (parts.length === 0) {
     return "";
   }
 
+  const texts = parts.map((part) => part.text);
   const list =
-    parts.length === 1
-      ? parts[0]
-      : `${parts.slice(0, -1).join(", ")} e ${parts.at(-1)}`;
+    texts.length === 1
+      ? texts[0]
+      : `${texts.slice(0, -1).join(", ")} e ${texts.at(-1)}`;
 
-  return `Também são excluídos: ${list}. `;
+  const isSingular = parts.length === 1 && parts[0].count === 1;
+  const isMasculine = parts.some((part) => part.masculine);
+  const participle = `excluíd${isMasculine ? "o" : "a"}${isSingular ? "" : "s"}`;
+  const verb = isSingular ? "é" : "são";
+
+  return `${list.charAt(0).toUpperCase()}${list.slice(1)} dele também ${verb} ${participle}. `;
 };
 
 // A exclusão em dois passos (decidida em 17/11): o aviso do que é excluído e, depois, digitar o nome.
@@ -100,7 +119,7 @@ export function ProjectDeleteDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className={BOTTOM_ON_PHONE}>
+      <DialogContent>
         {step === "warning" ? (
           <>
             <DialogHeader>
@@ -111,21 +130,12 @@ export function ProjectDeleteDialog({
                 {describeContents(project)}Isso não pode ser desfeito.
               </DialogDescription>
             </DialogHeader>
-            <div className="space-y-2">
-              <Button
-                size="lg"
-                className={DANGER_BUTTON}
-                onClick={() => setStep("confirmName")}
-              >
-                <Trash aria-hidden="true" />
+            <div className={ACTIONS}>
+              <Button variant="danger" onClick={() => setStep("confirmName")}>
+                <TrashIcon aria-hidden="true" />
                 Excluir projeto
               </Button>
-              <Button
-                size="lg"
-                variant="outline"
-                className="w-full"
-                onClick={() => handleOpenChange(false)}
-              >
+              <Button variant="outline" onClick={() => handleOpenChange(false)}>
                 Cancelar
               </Button>
             </div>
@@ -150,29 +160,24 @@ export function ProjectDeleteDialog({
                 aria-invalid={hasNameError}
               />
               {hasNameError && (
-                <p className="flex gap-1.5 text-sm text-destructive">
-                  <XCircle className="mt-0.5 shrink-0" aria-hidden="true" />O
-                  nome não confere. Digite {project.name}, exatamente como
-                  aparece acima.
-                </p>
+                <FieldError
+                  message={`O nome não confere. Digite ${project.name}, exatamente como aparece acima.`}
+                />
               )}
             </div>
 
-            <div className="space-y-2">
+            <div className={ACTIONS}>
               <Button
                 type="submit"
-                size="lg"
-                className={DANGER_BUTTON}
+                variant="danger"
                 disabled={!isNameConfirmed || isDeleting}
               >
-                <Trash aria-hidden="true" />
+                <TrashIcon aria-hidden="true" />
                 {isDeleting ? "Excluindo..." : "Excluir projeto"}
               </Button>
               <Button
                 type="button"
-                size="lg"
                 variant="outline"
-                className="w-full"
                 onClick={() => handleOpenChange(false)}
                 disabled={isDeleting}
               >

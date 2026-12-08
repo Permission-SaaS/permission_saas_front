@@ -1,21 +1,28 @@
-import { ArrowClockwise } from "@phosphor-icons/react";
+import { ArrowClockwiseIcon, WarningIcon } from "@phosphor-icons/react";
+import { EmptyState } from "../EmptyState";
 import { Button } from "../ui/button";
 
 interface Props {
   onRetry: () => void;
 }
 
+// O <a href> (e não o Link) é de propósito: o ErrorBoundary de fora fica acima do BrowserRouter, onde o Link
+// não funciona, e recarregar o app é justamente o que resolve um erro que voltou.
 export function ErrorBoundaryFallback({ onRetry }: Props) {
   return (
-    <div className="mx-auto max-w-md space-y-3 p-6 text-center">
-      <h1 className="text-2xl font-semibold">Algo deu errado nesta página.</h1>
-      <p className="text-muted-foreground">
-        Não foi possível mostrar esta página. Tente de novo.
-      </p>
-      <Button variant="outline" onClick={onRetry}>
-        <ArrowClockwise aria-hidden="true" />
+    <EmptyState
+      icon={<WarningIcon aria-hidden="true" />}
+      tone="destructive"
+      title="Algo deu errado nesta página"
+      description="Não foi possível mostrar esta tela. Tente de novo. Se continuar, recarregue a página."
+    >
+      <Button onClick={onRetry}>
+        <ArrowClockwiseIcon aria-hidden="true" />
         Tentar de novo
       </Button>
-    </div>
+      <Button asChild variant="outline">
+        <a href="/">Ir para Projetos</a>
+      </Button>
+    </EmptyState>
   );
 }

@@ -6,11 +6,12 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
+  FieldError,
   Input,
   Label,
 } from "@/shared";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { SignIn, WarningCircle } from "@phosphor-icons/react";
+import { SignInIcon, WarningCircleIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { useDispatch } from "react-redux";
@@ -82,9 +83,7 @@ export function LoginForm() {
               aria-invalid={!!errors.email}
               {...register("email")}
             />
-            {errors.email && (
-              <p className="text-sm text-destructive">{errors.email.message}</p>
-            )}
+            <FieldError message={errors.email?.message} />
           </div>
 
           <div className="space-y-2">
@@ -96,22 +95,18 @@ export function LoginForm() {
               aria-invalid={!!errors.password}
               {...register("password")}
             />
-            {errors.password && (
-              <p className="text-sm text-destructive">
-                {errors.password.message}
-              </p>
-            )}
+            <FieldError message={errors.password?.message} />
           </div>
 
           {loginError && (
             <Alert variant="destructive">
-              <WarningCircle aria-hidden="true" />
+              <WarningCircleIcon aria-hidden="true" />
               <AlertDescription>{loginError}</AlertDescription>
             </Alert>
           )}
 
           <Button type="submit" className="w-full">
-            <SignIn weight="bold" aria-hidden="true" />
+            <SignInIcon weight="bold" aria-hidden="true" />
             Entrar
           </Button>
         </form>

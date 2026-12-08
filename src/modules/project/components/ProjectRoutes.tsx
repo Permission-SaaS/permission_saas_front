@@ -6,7 +6,7 @@ interface Props {
   routes: Route[];
 }
 
-// Só leitura: o método com a cor do branding, o caminho em fonte de código e o nome da rota.
+// Só leitura (mockup 15): o método com a cor do branding, o caminho em fonte de código e o nome da rota.
 export function ProjectRoutes({ routes }: Props) {
   if (routes.length === 0) {
     return (
@@ -17,16 +17,21 @@ export function ProjectRoutes({ routes }: Props) {
   }
 
   return (
-    <Card className="gap-0 divide-y py-0">
-      {routes.map((route) => (
-        <div key={route.id} className="flex items-center gap-3 p-4">
-          <HttpMethodBadge method={route.httpMethod} />
-          <div className="min-w-0">
-            <p className="font-mono break-all">{route.path}</p>
-            <p className="text-sm text-muted-foreground">{route.name}</p>
+    <div className="space-y-3">
+      <p className="text-sm text-muted-foreground">
+        {routes.length} {routes.length === 1 ? "rota" : "rotas"}
+      </p>
+      <Card className="gap-0 divide-y py-0">
+        {routes.map((route) => (
+          <div key={route.id} className="flex items-center gap-4 p-4">
+            <HttpMethodBadge method={route.httpMethod} />
+            <div className="min-w-0">
+              <p className="font-mono text-lg break-all">{route.path}</p>
+              <p className="text-muted-foreground">{route.name}</p>
+            </div>
           </div>
-        </div>
-      ))}
-    </Card>
+        ))}
+      </Card>
+    </div>
   );
 }

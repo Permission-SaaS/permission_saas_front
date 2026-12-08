@@ -1,5 +1,5 @@
 import { Alert, AlertDescription, AlertTitle } from "@/shared";
-import { WarningCircle } from "@phosphor-icons/react";
+import { WarningCircleIcon } from "@phosphor-icons/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
@@ -45,14 +45,16 @@ export function ProjectCreate({ onCancel }: Props) {
       toast.success("Projeto criado.");
     },
     onError: () => {
-      toast.error("Não foi possível criar o projeto. Tente de novo.");
+      toast.error("Não foi possível criar o projeto. Tente de novo.", {
+        duration: Infinity,
+      });
     },
   });
 
   if (CLIENT_ID === "") {
     return (
       <Alert variant="destructive">
-        <WarningCircle aria-hidden="true" />
+        <WarningCircleIcon aria-hidden="true" />
         <AlertTitle>Não é possível criar projetos.</AlertTitle>
         <AlertDescription>
           Falta a variável VITE_DEV_CLIENT_ID com o id do cliente. Crie o
@@ -66,6 +68,7 @@ export function ProjectCreate({ onCancel }: Props) {
     <ProjectForm
       initialValues={EMPTY_VALUES}
       schema={projectSchema}
+      errorTitle="Não foi possível criar o projeto."
       submitLabel={isCreating ? "Criando..." : "Criar projeto"}
       isSubmitting={isCreating}
       onSubmit={createNewProject}

@@ -1,5 +1,6 @@
-import { Button, Input, Label, Textarea } from "@/shared";
+import { Button, FieldError, Input, Label, Textarea } from "@/shared";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { XCircleIcon } from "@phosphor-icons/react";
 import { useForm } from "react-hook-form";
 import {
   projectSchema,
@@ -9,93 +10,111 @@ import {
 
 interface Props {
   initialValues: ProjectFormInput;
+  schema: typeof projectSchema;
+  // O texto do aviso de cima quando algum campo tem erro: "Não foi possível criar o projeto."
+  errorTitle: string;
+  // A dica embaixo do limite, só na edição: "4 cargos em uso."
+  maxRolesHint?: string;
   submitLabel: string;
   isSubmitting: boolean;
   onSubmit: (values: ProjectFormValues) => void;
   onCancel: () => void;
-  schema: typeof projectSchema;
 }
 
-// Só os campos: o título fica no sheet que embrulha o formulário (ProjectCreatePage e ProjectEditPage).
+// Só os campos e os botões: o título fica no sheet que embrulha o formulário (ProjectCreatePage e
+// ProjectEditPage). No celular, os botões empilham; a partir do md, ficam no rodapé, à direita.
 export function ProjectForm({
   initialValues,
+  schema,
+  errorTitle,
+  maxRolesHint,
   submitLabel,
   isSubmitting,
   onSubmit,
   onCancel,
-  schema,
 }: Props) {
   const {
     register,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, isSubmitted },
   } = useForm<ProjectFormInput, unknown, ProjectFormValues>({
     resolver: zodResolver(schema),
     defaultValues: initialValues,
   });
 
+  const hasErrors = isSubmitted && Object.keys(errors).length > 0;
+
   return (
-    <form className="space-y-5" onSubmit={handleSubmit(onSubmit)} noValidate>
-      <div className="space-y-2">
-        <Label htmlFor="projectName">Nome do projeto</Label>
-        <Input
-          id="projectName"
-          aria-invalid={!!errors.name}
-          {...register("name")}
-        />
-        {errors.name && (
-          <p className="text-sm text-destructive">{errors.name.message}</p>
+    <form
+      className="flex min-h-0 flex-1 flex-col"
+      onSubmit={handleSubmit(onSubmit)}
+      noValidate
+    >
+      <div className="flex-1 space-y-5 overflow-y-auto">
+        {hasErrors && (
+          <div
+            className="flex gap-3 rounded-xs bg-destructive-subtle p-4"
+            role="alert"
+          >
+            <XCircleIcon
+              className="mt-0.5 size-6 shrink-0 text-destructive"
+              aria-hidden="true"
+            />
+            <div>
+              <p className="font-semibold text-destructive">{errorTitle}</p>
+              <p>Corrija os campos marcados e tente de novo.</p>
+            </div>
+          </div>
         )}
+
+        <div className="space-y-2">
+          <Label htmlFor="projectName">Nome do projeto</Label>
+          <Input
+            id="projectName"
+            placeholder="Ex.: Loja virtual"
+            aria-invalid={!!errors.name}
+            {...register("name")}
+          />
+          <FieldError message={errors.name?.message} />
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="projectDescription">
+            Descrição
+            <span className="font-normal text-muted-foreground">
+              (opcional)
+            </span>
+          </Label>
+          <Textarea
+            id="projectDescription"
+            rows={4}
+            aria-invalid={!!errors.description}
+            {...register("description")}
+          />
+          <FieldError message={errors.description?.message} />
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="projectMaxRoles">Limite de cargos</Label>
+          <Input
+            id="projectMaxRoles"
+            type="number"
+            inputMode="numeric"
+            aria-invalid={!!errors.maxRoles}
+            {...register("maxRoles")}
+          />
+          <FieldError message={errors.maxRoles?.message} />
+          {maxRolesHint && !errors.maxRoles && (
+            <p className="text-sm text-muted-foreground">{maxRolesHint}</p>
+          )}
+        </div>
       </div>
 
-      <div className="space-y-2">
-        <Label htmlFor="projectDescription">
-          Descrição
-          <span className="font-normal text-muted-foreground">(opcional)</span>
-        </Label>
-        <Textarea
-          id="projectDescription"
-          rows={4}
-          aria-invalid={!!errors.description}
-          {...register("description")}
-        />
-        {errors.description && (
-          <p className="text-sm text-destructive">
-            {errors.description.message}
-          </p>
-        )}
-      </div>
-
-      <div className="space-y-2">
-        <Label htmlFor="projectMaxRoles">Limite de cargos</Label>
-        <Input
-          id="projectMaxRoles"
-          type="number"
-          inputMode="numeric"
-          aria-invalid={!!errors.maxRoles}
-          {...register("maxRoles")}
-        />
-        {errors.maxRoles && (
-          <p className="text-sm text-destructive">{errors.maxRoles.message}</p>
-        )}
-      </div>
-
-      <div className="space-y-2 pt-2">
-        <Button
-          type="submit"
-          size="lg"
-          className="w-full"
-          disabled={isSubmitting}
-        >
+      <div className="-mx-4 mt-6 flex flex-col gap-2 px-4 md:flex-row-reverse md:border-t md:pt-4">
+        <Button type="submit" disabled={isSubmitting}>
           {submitLabel}
         </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          size="lg"
-          className="w-full"
-          onClick={onCancel}
-        >
+        <Button type="button" variant="ghost" onClick={onCancel}>
           Cancelar
         </Button>
       </div>

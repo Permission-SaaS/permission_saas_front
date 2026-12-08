@@ -1,8 +1,8 @@
 import { Card, CardContent } from "@/shared";
 import { Link } from "react-router";
 import type { Project } from "../types";
+import { describeUsage } from "../utils/describeUsage";
 import { ProjectStatusBadge } from "./ProjectStatusBadge";
-import { ProjectUsage } from "./ProjectUsage";
 
 interface Props {
   project: Project;
@@ -26,7 +26,9 @@ export function ProjectCard({ project }: Props) {
               {project.description}
             </p>
           )}
-          <ProjectUsage project={project} />
+          <p className="text-sm text-muted-foreground">
+            {describeUsage(project)}
+          </p>
         </CardContent>
       </Card>
     </Link>
